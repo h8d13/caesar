@@ -218,8 +218,8 @@ catalogs:
       specifier: ^0.45.4
       version: 0.45.4
     lucide-react:
-      specifier: ^1.79.0
-      version: 1.80.0
+      specifier: ^1.81.0
+      version: 1.83.0
     mediasoup:
       specifier: 3.32.2
       version: 3.32.2
@@ -342,7 +342,7 @@ importers:
         version: 6.1.10(@types/react@19.3.2)(react@19.3.1)
       lucide-react:
         specifier: 'catalog:'
-        version: 1.80.0(@types/react@19.3.2)(react@19.3.1)
+        version: 1.83.0(@types/react@19.3.2)(react@19.3.1)
       marked:
         specifier: ^18.2.1
         version: 18.3.0
@@ -567,7 +567,7 @@ importers:
         version: 2.1.1
       lucide-react:
         specifier: 'catalog:'
-        version: 1.80.0(@types/react@19.3.2)(react@19.3.1)
+        version: 1.83.0(@types/react@19.3.2)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -3361,8 +3361,8 @@ packages:
   linkifyjs@4.4.0:
     resolution: {integrity: sha512-InTexvtbai+2c+dEVGcc6O6P2DMVIiwD9a/i4zFroazOIYLOS6FSVmAJ7kFeumnCMx6/gQqNAkbUvgMubV4+MA==}
 
-  lucide-react@1.80.0:
-    resolution: {integrity: sha512-f9cQkUMFp2ZrOek9FucpRqQVI67gT09clXcHs3yCvdhJnsK4RW4og/rqoC0YAHd6FV/GPkeiIR3Rdxr2pPRwHA==}
+  lucide-react@1.83.0:
+    resolution: {integrity: sha512-bYosQeQphbbNtdWT4DvY1/wlen2CcsZEQI/pMykcQ8twiu+T7m7cY7s8hOTJiMEAs3nUxCkeCxTe4ohczS5jhA==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -6148,7 +6148,7 @@ snapshots:
 
   linkifyjs@4.4.0: {}
 
-  lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1):
+  lucide-react@1.83.0(@types/react@19.3.2)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
