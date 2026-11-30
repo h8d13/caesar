@@ -18,8 +18,8 @@ catalog:
   # depends on tailwindcss at its own exact version: keep both equal
   '@tailwindcss/vite': ^4.3.5
   # client and server must match
-  '@trpc/client': ^11.31.3
-  '@trpc/server': ^11.31.3
+  '@trpc/client': ^11.31.6
+  '@trpc/server': ^11.31.6
   '@types/node': ^26.6.11
   '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
