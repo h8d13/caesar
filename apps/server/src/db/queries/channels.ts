@@ -2,6 +2,7 @@ import {
   ChannelType,
   ChannelPermission,
   OWNER_ROLE_ID,
+  SERVER_CHANNEL_TYPES,
   UNREAD_COUNT_MAX,
   type TChannel,
   type TChannelAccess,
@@ -19,10 +20,11 @@ import {
 } from '@caesar/shared/db/schema';
 import { invariant } from '@server/utils/invariant';
 import { getOnlineUserIds } from '@server/utils/wss';
-import { and, eq, exists, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, exists, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '..';
 import { prepared } from '../prepared';
 import {
+  dmChannelIdsSelect,
   getDirectMessageChannelIdsForUser,
   getDirectMessageChannelParticipantIds
 } from './dms';
@@ -31,7 +33,25 @@ import { getAllUserIds } from './users';
 
 const allPermissionTypes = Object.values(ChannelPermission);
 
-const allChannelsQuery = prepared(() => db.select().from(channels));
+// The channels a user's access is resolved over: every server channel and
+// the DMs the user is in. A DM is a channels row too, one per pair of users
+// that ever talked: reading them all made each join, search and permission
+// publish load (and map) the DMs of everyone else, only to skip them.
+//
+// Both halves are index lookups (the type, the ids), so the other pairs'
+// rows are not even walked. Ordered by id, the order the full scan had.
+const userChannelsQuery = prepared(() =>
+  db
+    .select()
+    .from(channels)
+    .where(
+      or(
+        inArray(channels.type, SERVER_CHANNEL_TYPES),
+        inArray(channels.id, dmChannelIdsSelect())
+      )
+    )
+    .orderBy(channels.id)
+);
 
 const channelAccessRowQuery = prepared(() =>
   db
@@ -144,10 +164,10 @@ const NO_PERMISSIONS = uniform(false);
 // list and the per-channel permission map: visibility is VIEW_CHANNEL of
 // the same resolution.
 const getChannelAccess = async (userId: number) => {
-  const [roleIds, allChannels, dmChannelIds, overrideRows, grantRows] =
+  const [roleIds, userChannels, dmChannelIds, overrideRows, grantRows] =
     await Promise.all([
       getUserRoleIds(userId),
-      allChannelsQuery().all(),
+      userChannelsQuery().all({ userId }),
       getDirectMessageChannelIdsForUser(userId),
       userOverridesQuery().all({ userId }),
       userGrantsQuery().all({ userId })
@@ -159,8 +179,9 @@ const getChannelAccess = async (userId: number) => {
   const visible: TChannel[] = [];
   const permissions: TChannelUserPermissionsMap = {};
 
-  for (const channel of allChannels) {
-    // another pair's DM gets no entry: even its id is not the user's to see
+  for (const channel of userChannels) {
+    // another pair's DM gets no entry: even its id is not the user's to
+    // see. The query already leaves them out; this check is what decides.
     if (channel.type === ChannelType.DM && !ownDmChannelIds.has(channel.id))
       continue;
 
