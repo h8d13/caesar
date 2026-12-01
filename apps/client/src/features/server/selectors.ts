@@ -3,9 +3,11 @@ import {
     ChannelPermission,
     OWNER_ROLE_ID,
     UserStatus,
-    hasMention
+    hasMention,
+    type TJoinedPublicUser,
+    type TVoiceUserState
 } from '@caesar/shared';
-import { createSelector } from '@reduxjs/toolkit';
+import { createSelector, weakMapMemoize } from '@reduxjs/toolkit';
 import { createCachedSelector } from 're-reselect';
 import type { IRootState } from '../store';
 import {
@@ -119,6 +121,18 @@ export const typingUsersByChannelIdSelector = createCachedSelector(
     }
 )((_, channelId: number) => channelId);
 
+// One voice user object per (user, voice state) pair, held as long as
+// both are. The list below is rebuilt on every change to any user: made of
+// the same objects, it then compares equal entry by entry
+// (useVoiceUsersByChannelId) and the rows of everyone else in the channel
+// keep their props.
+const toVoiceUser = weakMapMemoize(
+    (user: TJoinedPublicUser, state: TVoiceUserState): TVoiceUser => ({
+        ...user,
+        state
+    })
+);
+
 export const voiceUsersByChannelIdSelector = createSelector(
     [usersByIdSelector, voiceChannelStateSelector, tempRoomUsersSelector],
     (usersById, voiceState, roomUsers) => {
@@ -131,12 +145,7 @@ export const voiceUsersByChannelIdSelector = createSelector(
             const user =
                 usersById.get(userId) ?? roomUsers.find((u) => u.id === userId);
 
-            if (user) {
-                voiceUsers.push({
-                    ...user,
-                    state
-                });
-            }
+            if (user) voiceUsers.push(toVoiceUser(user, state));
         });
 
         return voiceUsers;

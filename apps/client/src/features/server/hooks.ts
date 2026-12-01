@@ -142,9 +142,13 @@ export const useTypingUsersByChannelId = (channelId: number) =>
         shallowEqual
     );
 
+// the selector rebuilds its array on any user change: compare entries
+// (stable objects, see toVoiceUser) so only a change to someone in the
+// channel re-renders
 export const useVoiceUsersByChannelId = (channelId: number) =>
-    useSelector((state: IRootState) =>
-        voiceUsersByChannelIdSelector(state, channelId)
+    useSelector(
+        (state: IRootState) => voiceUsersByChannelIdSelector(state, channelId),
+        shallowEqual
     );
 
 export const useOwnVoiceUser = () => useSelector(ownVoiceUserSelector);
