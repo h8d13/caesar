@@ -168,7 +168,8 @@ export const hasUnreadMentionsSelector = createCachedSelector(
         ownUserIdSelector
     ],
     (readState, channel, messages, ownUserId) => {
-        if (!channel || !messages) return false;
+        // nothing unread: slice(-0) would be the whole list
+        if (!channel || !messages || readState <= 0) return false;
 
         const unreadMessages = messages.slice(-readState);
 

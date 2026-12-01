@@ -100,10 +100,6 @@ export const addMessages = (
         store.dispatch(serverSliceActions.addMessages({ channelId, messages }));
     }
 
-    messages.forEach((message) => {
-        removeTypingUser(channelId, message.userId);
-    });
-
     if (isSubscriptionMessage && messages.length > 0) {
         const state = store.getState();
         const ownUserId = ownUserIdSelector(state);
