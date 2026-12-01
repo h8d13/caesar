@@ -29,14 +29,7 @@ import {
     UserStatus,
     getTrpcError
 } from '@caesar/shared';
-import {
-    Button,
-    IconButton,
-    Input,
-    Popover,
-    PopoverContent,
-    PopoverTrigger
-} from '@caesar/ui';
+import { Button, IconButton, Input, LazyPopover } from '@caesar/ui';
 import { format } from 'date-fns';
 import {
     ChevronDown,
@@ -84,7 +77,8 @@ const markVoted = (targetUserId: number) => {
 
 type TUserPopoverProps = {
     userId: number;
-    children: React.ReactNode;
+    // the trigger: a single element
+    children: React.ReactElement;
 };
 
 // Mounted by PopoverContent only while open: every member row, message
@@ -411,17 +405,15 @@ const UserPopover = memo(({ userId, children }: TUserPopoverProps) => {
     if (!userExists) return children;
 
     return (
-        <Popover>
-            <PopoverTrigger asChild>{children}</PopoverTrigger>
-            <PopoverContent
-                className="w-80 max-w-[calc(100vw-1rem)] p-0"
-                align="center"
-                side="top"
-                collisionPadding={8}
-            >
-                <UserCard userId={userId} />
-            </PopoverContent>
-        </Popover>
+        <LazyPopover
+            className="w-80 max-w-[calc(100vw-1rem)] p-0"
+            align="center"
+            side="top"
+            collisionPadding={8}
+            content={<UserCard userId={userId} />}
+        >
+            {children}
+        </LazyPopover>
     );
 });
 
