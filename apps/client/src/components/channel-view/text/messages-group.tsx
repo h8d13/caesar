@@ -9,6 +9,7 @@ import {
 } from '@caesar/shared';
 import { format } from 'date-fns';
 import { memo } from 'react';
+import { shallowEqual } from 'react-redux';
 import { Message } from './message';
 
 type TMessagesGroupProps = {
@@ -19,6 +20,14 @@ type TMessagesGroupProps = {
     onReply?: (message: TJoinedMessage) => void;
     onScrollToMessage?: (messageId: number) => void;
 };
+
+// The list regroups on every change, so `group` is a new array each time:
+// compared by the messages it holds, a new message only re-renders the
+// group it lands in.
+const isSameGroup = (
+    { group: prevGroup, ...prev }: TMessagesGroupProps,
+    { group: nextGroup, ...next }: TMessagesGroupProps
+) => shallowEqual(prevGroup, nextGroup) && shallowEqual(prev, next);
 
 const MessagesGroup = memo(
     ({
@@ -92,7 +101,8 @@ const MessagesGroup = memo(
                 </div>
             </div>
         );
-    }
+    },
+    isSameGroup
 );
 
 export { MessagesGroup };

@@ -272,9 +272,12 @@ const TextChannel = memo(({ channelId }: TChannelProps) => {
                         className="flex-1 overflow-y-auto overflow-x-hidden p-2 animate-in fade-in duration-500"
                     >
                         <div className="space-y-4">
-                            {groupedMessages.map((group, index) => (
+                            {groupedMessages.map((group) => (
+                                // keyed by its first message, not its
+                                // index: an older page shifts every index
+                                // and would hand each group another's DOM
                                 <MessagesGroup
-                                    key={index}
+                                    key={group[0].id}
                                     group={group}
                                     onReply={onReply}
                                     onScrollToMessage={scrollToMessage}
