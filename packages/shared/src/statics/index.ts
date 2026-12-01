@@ -28,7 +28,11 @@ export const REACTION_EMOJI_MAX_LENGTH = 64;
 
 export const OWNER_ROLE_ID = 1;
 
-export const TYPING_MS = 300;
+// How often a typing client re-signals. Each signal is a mutation plus one
+// frame to every online user who can see the channel, so this is the rate
+// of that fan-out per typist; receivers keep the indicator for this long
+// plus a margin, and drop it at once when the message arrives.
+export const TYPING_MS = 2000;
 
 // Must fall in the application range 4000-4999 per RFC 6455.
 export enum DisconnectCode {

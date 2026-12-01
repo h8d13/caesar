@@ -21,14 +21,14 @@ const signalTypingRoute = rateLimitedProcedure(protectedProcedure, {
       ctx.needsPermission(Permission.SEND_MESSAGES),
       assertChannelAccess(ctx, input.channelId, ChannelPermission.SEND_MESSAGES)
     ]);
+    // appear-offline users don't leak presence via the typing channel.
+    // Permission checks above still run so this can't be used to probe.
+    if (isAppearingOffline(ctx.userId)) return;
+
     const affectedUserIds = await getAffectedOnlineUserIdsForChannel(
       input.channelId,
       { permission: ChannelPermission.VIEW_CHANNEL, channel }
     );
-
-    // appear-offline users don't leak presence via the typing channel.
-    // Permission checks above still run so this can't be used to probe.
-    if (isAppearingOffline(ctx.userId)) return;
 
     ctx.pubsub.publishFor(affectedUserIds, ServerEvents.MESSAGE_TYPING, {
       channelId: input.channelId,
