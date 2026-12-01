@@ -26,7 +26,7 @@ import {
     ownUserSelector,
     tempRoomUsersSelector,
     userByIdSelector,
-    usersSelector
+    usersByIdSelector
 } from './users/selectors';
 import { voiceChannelStateSelector } from './voice/selectors';
 
@@ -106,22 +106,22 @@ export const typingUsersByChannelIdSelector = createCachedSelector(
         typingMapSelector,
         (_: IRootState, channelId: number) => channelId,
         ownUserIdSelector,
-        usersSelector
+        usersByIdSelector
     ],
-    (typingMap, channelId, ownUserId, users) => {
+    (typingMap, channelId, ownUserId, usersById) => {
         const userIds = typingMap[channelId] || [];
 
         return userIds
             .filter((id) => id !== ownUserId)
-            .map((id) => users.find((u) => u.id === id))
+            .map((id) => usersById.get(id))
             .filter((u) => !!u)
             .filter((u) => u.status !== UserStatus.OFFLINE);
     }
 )((_, channelId: number) => channelId);
 
 export const voiceUsersByChannelIdSelector = createSelector(
-    [usersSelector, voiceChannelStateSelector, tempRoomUsersSelector],
-    (users, voiceState, roomUsers) => {
+    [usersByIdSelector, voiceChannelStateSelector, tempRoomUsersSelector],
+    (usersById, voiceState, roomUsers) => {
         const voiceUsers: TVoiceUser[] = [];
 
         if (!voiceState) return voiceUsers;
@@ -129,8 +129,7 @@ export const voiceUsersByChannelIdSelector = createSelector(
         Object.entries(voiceState.users).forEach(([userIdStr, state]) => {
             const userId = Number(userIdStr);
             const user =
-                users.find((u) => u.id === userId) ??
-                roomUsers.find((u) => u.id === userId);
+                usersById.get(userId) ?? roomUsers.find((u) => u.id === userId);
 
             if (user) {
                 voiceUsers.push({
