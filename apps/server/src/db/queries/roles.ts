@@ -5,7 +5,7 @@ import {
   type TRole
 } from '@caesar/shared';
 import { rolePermissions, roles, userRoles } from '@caesar/shared/db/schema';
-import { and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, ne, or, sql } from 'drizzle-orm';
 import { db } from '..';
 import { prepared } from '../prepared';
 type TQueryResult = TRole & {
@@ -68,6 +68,36 @@ const userRoleIdsSelect = () =>
     .where(eq(userRoles.userId, sql.placeholder('userId')));
 
 const userRoleIdsQuery = prepared(userRoleIdsSelect);
+
+// Everyone ctx.hasPermission(permission) answers yes for: the members of a
+// role that holds it, and owners, who hold every permission.
+const userIdsWithPermissionQuery = prepared(() =>
+  db
+    .selectDistinct({ userId: userRoles.userId })
+    .from(userRoles)
+    .where(
+      or(
+        eq(userRoles.roleId, OWNER_ROLE_ID),
+        inArray(
+          userRoles.roleId,
+          db
+            .select({ roleId: rolePermissions.roleId })
+            .from(rolePermissions)
+            .where(
+              eq(rolePermissions.permission, sql.placeholder('permission'))
+            )
+        )
+      )
+    )
+);
+
+const getUserIdsWithPermission = async (
+  permission: Permission
+): Promise<number[]> => {
+  const rows = await userIdsWithPermissionQuery().all({ permission });
+
+  return rows.map((row) => row.userId);
+};
 
 const getRoles = async (): Promise<TJoinedRole[]> => {
   const results = await rolesQuery().all();
@@ -136,6 +166,7 @@ export {
   getEffectiveStorageSpaceQuotaByUserId,
   getRole,
   getRoles,
+  getUserIdsWithPermission,
   getUserRoleIds,
   userRoleIdsSelect
 };
