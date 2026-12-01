@@ -8,7 +8,9 @@
 .env
 .env.*
 
-data-test
+# dev and test data of the server (db, jwt.key, vapid keys, uploads):
+# data, data-test-N
+apps/server/data*
 experiments
 
 apps/client/dist
