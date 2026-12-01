@@ -1,9 +1,10 @@
-import { useUserById } from '@/features/server/users/hooks';
-import { getFileUrl } from '@/helpers/get-file-url';
+import {
+    useUserAvatarInfo,
+    useUserStatus
+} from '@/features/server/users/hooks';
 import { getInitialsFromName } from '@/helpers/get-initials-from-name';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
 import { cn } from '@/lib/utils';
-import { UserStatus } from '@caesar/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@caesar/ui';
 import { memo, type MouseEvent } from 'react';
 import { UserPopover } from '../user-popover';
@@ -21,6 +22,19 @@ type TUserAvatarProps = {
     onClick?: (e: MouseEvent) => void;
 };
 
+// Subscribes on its own: a presence change re-renders the dot, not the
+// avatar and the popover trigger wrapped around it.
+const UserAvatarStatus = memo(({ userId }: { userId: number }) => {
+    const status = useUserStatus(userId);
+
+    return (
+        <UserStatusBadge
+            status={status}
+            className="absolute bottom-0 right-0"
+        />
+    );
+});
+
 const UserAvatar = memo(
     ({
         userId,
@@ -30,11 +44,11 @@ const UserAvatar = memo(
         showAddStatus = false,
         onClick
     }: TUserAvatarProps) => {
-        const user = useUserById(userId);
+        const user = useUserAvatarInfo(userId);
 
         if (!user) return null;
 
-        const hasStatus = (user.activeStatusCount ?? 0) > 0;
+        const { hasStatus } = user;
 
         const content = (
             <div className="relative size-fit" onClick={onClick}>
@@ -46,20 +60,12 @@ const UserAvatar = memo(
                         className
                     )}
                 >
-                    <AvatarImage
-                        src={getFileUrl(user.avatar)}
-                        key={user.avatarId}
-                    />
+                    <AvatarImage src={user.avatarUrl} key={user.avatarId} />
                     <AvatarFallback className="bg-muted text-xs">
                         {getInitialsFromName(getRenderedUsername(user, userId))}
                     </AvatarFallback>
                 </Avatar>
-                {showStatusBadge && (
-                    <UserStatusBadge
-                        status={user.status || UserStatus.OFFLINE}
-                        className="absolute bottom-0 right-0"
-                    />
-                )}
+                {showStatusBadge && <UserAvatarStatus userId={userId} />}
                 {showAddStatus && <AddStatusButton />}
             </div>
         );

@@ -1,5 +1,5 @@
 import { UserPopover } from '@/components/user-popover';
-import { useUserById } from '@/features/server/users/hooks';
+import { useUserName } from '@/features/server/users/hooks';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
 import { memo } from 'react';
 
@@ -9,10 +9,12 @@ type TMentionChipProps = {
 };
 
 const MentionChip = memo(({ userId, label: labelProp }: TMentionChipProps) => {
-    const user = useUserById(userId);
+    const userName = useUserName(userId);
     const label =
         labelProp ??
-        (user ? getRenderedUsername(user, userId) : 'Deleted User');
+        (userName !== undefined
+            ? getRenderedUsername({ name: userName }, userId)
+            : 'Deleted User');
 
     return (
         <UserPopover userId={userId}>
