@@ -52,6 +52,14 @@ const Message = memo(
         onScrollToMessage
     }: TMessageProps) => {
         const [isEditing, setIsEditing] = useState(false);
+        // The action bar is only ever visible under the pointer (CSS
+        // group-hover): its buttons, tooltips and emoji picker mount when
+        // the pointer first reaches the message, not with every message of
+        // a channel. It then stays mounted, open popovers included.
+        const [actionsMounted, setActionsMounted] = useState(false);
+        const mountActions = useCallback(() => setActionsMounted(true), []);
+        const mountActionsOnPointer =
+            disableActions || actionsMounted ? undefined : mountActions;
         const isFromOwnUser = useIsOwnUser(message.userId);
         const ownUserId = useOwnUserId();
         const can = useCan();
@@ -123,6 +131,10 @@ const Message = memo(
                     isMentioned && 'border-l-2 border-primary bg-primary/5'
                 )}
                 data-message-id={message.id}
+                // move as well as enter: a message that renders under a
+                // resting pointer gets no enter event in every browser
+                onPointerEnter={mountActionsOnPointer}
+                onPointerMove={mountActionsOnPointer}
             >
                 {!isEditing ? (
                     <>
@@ -169,7 +181,7 @@ const Message = memo(
                                 Read {format(dmReadByPeer.readAt, 'HH:mm')}
                             </span>
                         )}
-                        {!disableActions && (
+                        {!disableActions && actionsMounted && (
                             <MessageActions
                                 onEdit={handleEdit}
                                 onReply={onReply ? handleReply : undefined}
