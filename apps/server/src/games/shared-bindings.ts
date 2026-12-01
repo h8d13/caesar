@@ -111,11 +111,32 @@ const createGameLedgerBindings = (ledgerableType: string) => ({
   }
 });
 
+// Crash and roulette: a round exists from its first bet. Between rounds the
+// table idles in the betting phase with no round behind it (this id):
+// nothing is written and no timer runs until someone bets. Rounds used to
+// follow one another whether or not anyone played, each an insert and an
+// update in its rounds table: on a server with the games untouched, a row
+// every ten seconds for crash and every 26 for roulette, for good.
+const NO_ROUND = 0;
+
+// Concurrent callers share one run: bets arriving together on an idle
+// table open the one round.
+const singleFlight = (run: () => Promise<void>) => {
+  let pending: Promise<void> | null = null;
+
+  return () =>
+    (pending ??= run().finally(() => {
+      pending = null;
+    }));
+};
+
 export {
   assertActivitiesEnabled,
   createGameLedgerBindings,
   activitiesProcedure,
+  NO_ROUND,
   runDetached,
   serialPerUser,
+  singleFlight,
   withBalanceLock
 };

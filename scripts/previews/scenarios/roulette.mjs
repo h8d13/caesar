@@ -122,9 +122,12 @@ export default async ({ name, open }) => {
         seats.push({ ...player, ...session });
     }
 
-    // one player per round: twelve single bets, under the limit of 15
-    for (const seat of seats) {
-        await waitForRound(db);
+    // One player per round: twelve single bets, under the limit of 15. The
+    // table idles until someone bets, so the first player does not wait:
+    // their first bet opens a round, and with Auto on their bets open
+    // every round after it.
+    for (const [index, seat] of seats.entries()) {
+        if (index > 0) await waitForRound(db);
 
         for (const cell of outsideCells(seat.page)) await cell.click();
 

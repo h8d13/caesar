@@ -17,6 +17,8 @@ export type TCrashStateUpdate = {
   roundId: number;
   multiplier: number;
   phaseStartedAt: number;
+  // null while flying, and while betting is open with no round yet: one
+  // starts, and its countdown with it, at the first bet
   phaseDuration: number | null;
   bets: TCrashActiveBet[];
 };
