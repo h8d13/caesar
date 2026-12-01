@@ -1,5 +1,5 @@
 import { useChannelById } from '@/features/server/channels/hooks';
-import { useOwnUserId, useUserById } from '@/features/server/users/hooks';
+import { useOwnUserId, useUserName } from '@/features/server/users/hooks';
 import { getFileUrl } from '@/helpers/get-file-url';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
 import { dmKey, hasPriv, openStreamed } from '@/lib/e2ee';
@@ -51,7 +51,7 @@ const MessageRenderer = memo(
         disableVotes
     }: TMessageRendererProps) => {
         const ownUserId = useOwnUserId();
-        const editedByUser = useUserById(message.editedBy ?? -1);
+        const editedByUserName = useUserName(message.editedBy ?? -1);
         const channel = useChannelById(message.channelId);
         // ephemeral DM messages carry an expiresAt; the matching file
         // bytes were sealed with the same dmKey at upload time. inline
@@ -192,9 +192,9 @@ const MessageRenderer = memo(
                             content={
                                 <div className="flex flex-col">
                                     <span className="text-secondary text-xs">
-                                        {editedByUser
+                                        {editedByUserName !== undefined
                                             ? getRenderedUsername(
-                                                  editedByUser,
+                                                  { name: editedByUserName },
                                                   message.editedBy ?? undefined
                                               )
                                             : 'Unknown User'}{' '}
