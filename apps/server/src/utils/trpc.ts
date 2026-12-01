@@ -13,7 +13,7 @@ import { logger } from '../logger';
 import type { TConnectionInfo } from '../types';
 import { IS_DEVELOPMENT } from './env';
 import { invariant } from './invariant';
-import { type pubsub } from './pubsub';
+import { type Events, type pubsub } from './pubsub';
 import {
   createRateLimiter,
   getClientRateLimitKey
@@ -157,4 +157,30 @@ const protectedProcedure = t.procedure
 
 const publicProcedure = t.procedure.use(timingMiddleware);
 
-export { protectedProcedure, publicProcedure, rateLimitedProcedure, t };
+// Subscription routes that only relay one pubsub topic to the client, which
+// is most of them. eventRoute is for topics published to every socket
+// (pubsub.publish), userEventRoute for topics published to chosen users
+// (pubsub.publishFor): who may receive an event is decided where it is
+// published, not here. `procedure` is the base, for routes behind more than
+// authentication (activitiesProcedure).
+const eventRoute = <TTopic extends keyof Events>(
+  topic: TTopic,
+  procedure: typeof protectedProcedure = protectedProcedure
+) => procedure.subscription(async ({ ctx }) => ctx.pubsub.subscribe(topic));
+
+const userEventRoute = <TTopic extends keyof Events>(
+  topic: TTopic,
+  procedure: typeof protectedProcedure = protectedProcedure
+) =>
+  procedure.subscription(async ({ ctx }) =>
+    ctx.pubsub.subscribeFor(ctx.userId, topic)
+  );
+
+export {
+  eventRoute,
+  protectedProcedure,
+  publicProcedure,
+  rateLimitedProcedure,
+  t,
+  userEventRoute
+};

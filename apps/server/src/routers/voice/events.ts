@@ -161,11 +161,6 @@ const onUserUpdateVoiceStateRoute = protectedProcedure.subscription(
     subscribeVoicePresenceEvent(ServerEvents.USER_VOICE_STATE_UPDATE, ctx)
 );
 
-// Targeted: only the moved user receives this (publishFor).
-const onForceMoveRoute = protectedProcedure.subscription(async ({ ctx }) => {
-  return ctx.pubsub.subscribeFor(ctx.userId, ServerEvents.VOICE_FORCE_MOVE);
-});
-
 const onVoiceChannelStateUpdateRoute = protectedProcedure.subscription(
   async ({ ctx }) =>
     subscribeVoicePresenceEvent(ServerEvents.VOICE_CHANNEL_STATE_UPDATE, ctx)
@@ -204,7 +199,6 @@ const onVoiceProducerClosedRoute = protectedProcedure.subscription(
 );
 
 export {
-  onForceMoveRoute,
   onSoundboardPlayRoute,
   onUserJoinVoiceRoute,
   onUserLeaveVoiceRoute,

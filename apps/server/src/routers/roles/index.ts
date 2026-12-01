@@ -1,12 +1,8 @@
-import { t } from '@server/utils/trpc';
+import { ServerEvents } from '@caesar/shared';
+import { eventRoute, t } from '@server/utils/trpc';
 import { addRoleRoute } from './add-role';
 import { deleteRoleRoute } from './delete-role';
 import { duplicateRoleRoute } from './duplicate-role';
-import {
-  onRoleCreateRoute,
-  onRoleDeleteRoute,
-  onRoleUpdateRoute
-} from './events';
 import { getRolesRouter } from './get-roles';
 import { setDefaultRoleRoute } from './set-default-role';
 import { updateRoleRoute } from './update-role';
@@ -18,7 +14,7 @@ export const rolesRouter = t.router({
   delete: deleteRoleRoute,
   setDefault: setDefaultRoleRoute,
   getAll: getRolesRouter,
-  onCreate: onRoleCreateRoute,
-  onDelete: onRoleDeleteRoute,
-  onUpdate: onRoleUpdateRoute
+  onCreate: eventRoute(ServerEvents.ROLE_CREATE),
+  onDelete: eventRoute(ServerEvents.ROLE_DELETE),
+  onUpdate: eventRoute(ServerEvents.ROLE_UPDATE)
 });

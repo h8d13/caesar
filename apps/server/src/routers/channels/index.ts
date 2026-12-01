@@ -1,16 +1,8 @@
-import { t } from '@server/utils/trpc';
+import { ServerEvents } from '@caesar/shared';
+import { t, userEventRoute } from '@server/utils/trpc';
 import { addChannelRoute } from './add-channel';
 import { deleteChannelRoute } from './delete-channel';
 import { deletePermissionsRoute } from './delete-permissions';
-import {
-  onChannelCreateRoute,
-  onChannelDeleteRoute,
-  onChannelMentionRoute,
-  onChannelPermissionsUpdateRoute,
-  onChannelReadStatesDeltaRoute,
-  onChannelReadStatesUpdateRoute,
-  onChannelUpdateRoute
-} from './events';
 import { getChannelRoute } from './get-channel';
 import { getChannelMembersRoute } from './get-channel-members';
 import { getPermissionsRoute } from './get-permissions';
@@ -32,11 +24,11 @@ export const channelsRouter = t.router({
   reorder: reorderChannelsRoute,
   markAsRead: markAsReadRoute,
   rotateFileAccessToken: rotateFileAccessTokenRoute,
-  onCreate: onChannelCreateRoute,
-  onDelete: onChannelDeleteRoute,
-  onUpdate: onChannelUpdateRoute,
-  onPermissionsUpdate: onChannelPermissionsUpdateRoute,
-  onReadStateUpdate: onChannelReadStatesUpdateRoute,
-  onReadStateDelta: onChannelReadStatesDeltaRoute,
-  onMention: onChannelMentionRoute
+  onCreate: userEventRoute(ServerEvents.CHANNEL_CREATE),
+  onDelete: userEventRoute(ServerEvents.CHANNEL_DELETE),
+  onUpdate: userEventRoute(ServerEvents.CHANNEL_UPDATE),
+  onPermissionsUpdate: userEventRoute(ServerEvents.CHANNEL_PERMISSIONS_UPDATE),
+  onReadStateUpdate: userEventRoute(ServerEvents.CHANNEL_READ_STATES_UPDATE),
+  onReadStateDelta: userEventRoute(ServerEvents.CHANNEL_READ_STATES_DELTA),
+  onMention: userEventRoute(ServerEvents.CHANNEL_MENTION)
 });

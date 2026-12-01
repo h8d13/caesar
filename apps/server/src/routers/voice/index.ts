@@ -1,4 +1,5 @@
-import { t } from '@server/utils/trpc';
+import { ServerEvents } from '@caesar/shared';
+import { t, userEventRoute } from '@server/utils/trpc';
 import { closeProducerRoute } from './close-producer';
 import { connectConsumerTransportRoute } from './connect-consumer-transport';
 import { connectProducerTransportRoute } from './connect-producer-transport';
@@ -6,7 +7,6 @@ import { consumeRoute } from './consume';
 import { createConsumerTransportRoute } from './create-consumer-transport';
 import { createProducerTransportRoute } from './create-producer-transport';
 import {
-  onForceMoveRoute,
   onSoundboardPlayRoute,
   onUserJoinVoiceRoute,
   onUserLeaveVoiceRoute,
@@ -44,7 +44,8 @@ export const voiceRouter = t.router({
   onJoin: onUserJoinVoiceRoute,
   onLeave: onUserLeaveVoiceRoute,
   onUpdateState: onUserUpdateVoiceStateRoute,
-  onForceMove: onForceMoveRoute,
+  // only the moved user receives this (publishFor)
+  onForceMove: userEventRoute(ServerEvents.VOICE_FORCE_MOVE),
   onChannelState: onVoiceChannelStateUpdateRoute,
   onNewProducer: onVoiceNewProducerRoute,
   onProducerClosed: onVoiceProducerClosedRoute,

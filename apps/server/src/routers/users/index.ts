@@ -1,4 +1,5 @@
-import { t } from '@server/utils/trpc';
+import { ServerEvents } from '@caesar/shared';
+import { eventRoute, t, userEventRoute } from '@server/utils/trpc';
 import { addRoleRoute } from './add-role';
 import { addStatusImageRoute } from './add-status-image';
 import { banRoute } from './ban';
@@ -6,13 +7,6 @@ import { changeAvatarRoute } from './change-avatar';
 import { changeBannerRoute } from './change-banner';
 import { deleteSelfRoute } from './delete-self';
 import { deleteUserRoute } from './delete-user';
-import {
-  onUserCreateRoute,
-  onUserDeleteRoute,
-  onUserJoinRoute,
-  onUserLeaveRoute,
-  onUserUpdateRoute
-} from './events';
 import { getInviteTreeRoute } from './get-invite-tree';
 import { getMySessionsRoute } from './get-my-sessions';
 import { getMyVotesTodayRoute } from './get-my-votes-today';
@@ -21,7 +15,6 @@ import { getUserInfoRoute } from './get-user-info';
 import { getUsersRoute } from './get-users';
 import { kickRoute } from './kick';
 import { meRoute } from './me';
-import { onMyLoginRoute } from './on-my-login';
 import { removeRoleRoute } from './remove-role';
 import { removeStatusImageRoute } from './remove-status-image';
 import { renameIdentityRoute } from './rename-identity';
@@ -63,10 +56,10 @@ export const usersRouter = t.router({
   voteSocialCredit: voteSocialCreditRoute,
   getMyVotesToday: getMyVotesTodayRoute,
   getMySessions: getMySessionsRoute,
-  onJoin: onUserJoinRoute,
-  onLeave: onUserLeaveRoute,
-  onUpdate: onUserUpdateRoute,
-  onCreate: onUserCreateRoute,
-  onDelete: onUserDeleteRoute,
-  onMyLogin: onMyLoginRoute
+  onJoin: eventRoute(ServerEvents.USER_JOIN),
+  onLeave: eventRoute(ServerEvents.USER_LEAVE),
+  onUpdate: eventRoute(ServerEvents.USER_UPDATE),
+  onCreate: eventRoute(ServerEvents.USER_CREATE),
+  onDelete: eventRoute(ServerEvents.USER_DELETE),
+  onMyLogin: userEventRoute(ServerEvents.USER_LOGIN_RECORDED)
 });
