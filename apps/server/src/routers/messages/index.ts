@@ -1,12 +1,7 @@
-import { t } from '@server/utils/trpc';
+import { ServerEvents } from '@caesar/shared';
+import { t, userEventRoute } from '@server/utils/trpc';
 import { deleteMessageRoute } from './delete-message';
 import { editMessageRoute } from './edit-message';
-import {
-  onMessageDeleteRoute,
-  onMessageRoute,
-  onMessageTypingRoute,
-  onMessageUpdateRoute
-} from './events';
 import { getMessageRoute } from './get-message';
 import { getMessagesRoute } from './get-messages';
 import { getPinnedRoute } from './get-pinned';
@@ -29,8 +24,8 @@ export const messagesRouter = t.router({
   toggleScVote: toggleMessageScVoteRoute,
   togglePin: toggleMessagePinRoute,
   signalTyping: signalTypingRoute,
-  onNew: onMessageRoute,
-  onUpdate: onMessageUpdateRoute,
-  onDelete: onMessageDeleteRoute,
-  onTyping: onMessageTypingRoute
+  onNew: userEventRoute(ServerEvents.NEW_MESSAGE),
+  onUpdate: userEventRoute(ServerEvents.MESSAGE_UPDATE),
+  onDelete: userEventRoute(ServerEvents.MESSAGE_DELETE),
+  onTyping: userEventRoute(ServerEvents.MESSAGE_TYPING)
 });

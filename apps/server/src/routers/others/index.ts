@@ -1,6 +1,6 @@
-import { t } from '@server/utils/trpc';
+import { ServerEvents } from '@caesar/shared';
+import { eventRoute, t } from '@server/utils/trpc';
 import { changeLogoRoute } from './change-logo';
-import { onServerSettingsUpdateRoute } from './events';
 import { getBankBalanceRoute } from './get-bank-balance';
 import { getGameHistoryRoute } from './get-game-history';
 import { getSettingsRoute } from './get-settings';
@@ -18,7 +18,7 @@ export const othersRouter = t.router({
   updateSettings: updateSettingsRoute,
   changeLogo: changeLogoRoute,
   getSettings: getSettingsRoute,
-  onServerSettingsUpdate: onServerSettingsUpdateRoute,
+  onServerSettingsUpdate: eventRoute(ServerEvents.SERVER_SETTINGS_UPDATE),
   useSecretToken: useSecretTokenRoute,
   getStorageSettings: getStorageSettingsRoute,
   getBankBalance: getBankBalanceRoute,
