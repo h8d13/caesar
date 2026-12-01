@@ -1,40 +1,17 @@
-import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
-import type { TJoinedRole } from '@caesar/shared';
+import { onEvent, unsubscribeAll } from '../on-event';
 import { addRole, removeRole, updateRole } from './actions';
 
 const subscribeToRoles = () => {
-    const trpc = getTRPCClient();
+    const { roles } = getTRPCClient();
 
-    const onRoleCreateSub = trpc.roles.onCreate.subscribe(undefined, {
-        onData: (role: TJoinedRole) => {
-            logDebug('[EVENTS] roles.onCreate', { role });
-            addRole(role);
-        },
-        onError: (err) => console.error('onRoleCreate subscription error:', err)
-    });
-
-    const onRoleDeleteSub = trpc.roles.onDelete.subscribe(undefined, {
-        onData: (roleId: number) => {
-            logDebug('[EVENTS] roles.onDelete', { roleId });
-            removeRole(roleId);
-        },
-        onError: (err) => console.error('onRoleDelete subscription error:', err)
-    });
-
-    const onRoleUpdateSub = trpc.roles.onUpdate.subscribe(undefined, {
-        onData: (role: TJoinedRole) => {
-            logDebug('[EVENTS] roles.onUpdate', { role });
-            updateRole(role.id, role);
-        },
-        onError: (err) => console.error('onRoleUpdate subscription error:', err)
-    });
-
-    return () => {
-        onRoleCreateSub.unsubscribe();
-        onRoleDeleteSub.unsubscribe();
-        onRoleUpdateSub.unsubscribe();
-    };
+    return unsubscribeAll(
+        onEvent('roles.onCreate', roles.onCreate, addRole),
+        onEvent('roles.onDelete', roles.onDelete, removeRole),
+        onEvent('roles.onUpdate', roles.onUpdate, (role) =>
+            updateRole(role.id, role)
+        )
+    );
 };
 
 export { subscribeToRoles };
