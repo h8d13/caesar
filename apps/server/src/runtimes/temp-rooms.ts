@@ -1,4 +1,5 @@
 import {
+  Permission,
   ServerEvents,
   TEMP_ROOM_MAX_PARTICIPANTS,
   type TChannelPermissionsMap,
@@ -10,6 +11,8 @@ import {
 import { randomBytes } from 'crypto';
 import type { WebSocket } from 'ws';
 import { ALL_PERMISSIONS, NO_PERMISSIONS } from '../db/queries/channels';
+import { getUserIdsWithPermission } from '../db/queries/roles';
+import { logger } from '../logger';
 import { pubsub } from '../utils/pubsub';
 import { VoiceRuntime } from './voice';
 
@@ -153,11 +156,27 @@ const getTempRoomVoiceState = (roomId: number): TTempRoomVoiceState => {
 
 // For the lists of rooms: no content, the receivers refetch what they are
 // allowed to see. Sent on every change a list shows (opened, closed, who
-// is in it).
+// is in it), to exactly who tempRooms.list would show the room to: its
+// creator and whoever holds MANAGE_TEMP_ROOMS. Nobody else learns that a
+// room exists.
 const publishTempRoomsChanged = (room: TTempRoomEntry) => {
-  pubsub.publish(ServerEvents.TEMP_ROOMS_CHANGED, {
-    creatorId: room.creatorId
-  });
+  const payload = { creatorId: room.creatorId };
+
+  pubsub.publishFor(room.creatorId, ServerEvents.TEMP_ROOMS_CHANGED, payload);
+
+  // Detached from any request: a rejected lookup must not become an
+  // unhandled rejection, the managers miss this update instead.
+  getUserIdsWithPermission(Permission.MANAGE_TEMP_ROOMS)
+    .then((managerIds) =>
+      pubsub.publishFor(
+        managerIds.filter((userId) => userId !== room.creatorId),
+        ServerEvents.TEMP_ROOMS_CHANGED,
+        payload
+      )
+    )
+    .catch((error) => {
+      logger.error('[TempRooms] dropped a list update:', error);
+    });
 };
 
 // a participant muted, turned a camera on, ...: the lists show that too

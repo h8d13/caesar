@@ -1,12 +1,14 @@
 import { ChannelPermission, ServerEvents } from '@caesar/shared';
-import { userRoles } from '@caesar/shared/db/schema';
 import { createMockContext } from '@server/__tests__/context';
-import { getMockedToken, initTest } from '@server/__tests__/helpers';
-import { tdb } from '@server/__tests__/setup';
+import {
+  getMockedToken,
+  getRoleIdByName,
+  initTest,
+  type TCaller
+} from '@server/__tests__/helpers';
 import { appRouter } from '@server/routers';
 import { pubsub } from '@server/utils/pubsub';
 import type { Observable } from '@trpc/server/observable';
-import { eq } from 'drizzle-orm';
 import { describe, expect, test, vi } from 'vite-plus/test';
 
 // Who learns that someone is in a voice channel. No mediasoup needed: the
@@ -50,8 +52,8 @@ describe('voice presence events', () => {
   // same turns before concluding it received nothing
   const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-  const makePrivate = async (owner: Awaited<ReturnType<typeof initTest>>) =>
-    owner.caller.channels.update({
+  const makePrivate = async (owner: TCaller) =>
+    owner.channels.update({
       channelId,
       name: 'Voice',
       topic: null,
@@ -77,7 +79,7 @@ describe('voice presence events', () => {
   test('a private channel is seen by its viewers and the owner only', async () => {
     const owner = await initTest(1);
 
-    await makePrivate(owner);
+    await makePrivate(owner.caller);
     await owner.caller.channels.updatePermissions({
       channelId,
       userId: 2,
@@ -120,16 +122,12 @@ describe('voice presence events', () => {
   test('a role grant shows the channel, a user deny on top hides it', async () => {
     const owner = await initTest(1);
     // users 2 and 3 share the seeded member role
-    const memberRole = await tdb
-      .select({ roleId: userRoles.roleId })
-      .from(userRoles)
-      .where(eq(userRoles.userId, 2))
-      .get();
+    const memberRoleId = await getRoleIdByName('Member');
 
-    await makePrivate(owner);
+    await makePrivate(owner.caller);
     await owner.caller.channels.updatePermissions({
       channelId,
-      roleId: memberRole!.roleId,
+      roleId: memberRoleId,
       permissions: [ChannelPermission.VIEW_CHANNEL]
     });
     // the override row exists and allows nothing: it beats the role
@@ -157,7 +155,7 @@ describe('voice presence events', () => {
   test('the user an event is about receives it without access', async () => {
     const owner = await initTest(1);
 
-    await makePrivate(owner);
+    await makePrivate(owner.caller);
 
     const subject = await listen(3);
 
