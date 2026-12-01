@@ -28,7 +28,9 @@ const getDirectMessageChannel = async (
     .get();
 };
 
-const dmChannelIdsQuery = prepared(() =>
+// also a subquery (getChannelAccess): the one spelling of "the DMs a user
+// is in"
+const dmChannelIdsSelect = () =>
   db
     .select({
       channelId: directMessages.channelId
@@ -39,8 +41,9 @@ const dmChannelIdsQuery = prepared(() =>
         eq(directMessages.userOneId, sql.placeholder('userId')),
         eq(directMessages.userTwoId, sql.placeholder('userId'))
       )
-    )
-);
+    );
+
+const dmChannelIdsQuery = prepared(dmChannelIdsSelect);
 
 const getDirectMessageChannelIdsForUser = async (
   userId: number
@@ -222,6 +225,7 @@ const getDirectMessageChannelParticipantIds = async (
 export {
   assertDmChannel,
   assertDmParticipant,
+  dmChannelIdsSelect,
   getDirectMessageChannel,
   getDirectMessageChannelIdsForUser,
   getDirectMessageChannelParticipantIds,
