@@ -1,6 +1,6 @@
 import { UserAvatar } from '@/components/user-avatar';
 import { useUserNameColor } from '@/features/server/hooks';
-import { useIsOwnUser, useUserById } from '@/features/server/users/hooks';
+import { useIsOwnUser, useUserName } from '@/features/server/users/hooks';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
 import { cn } from '@/lib/utils';
 import {
@@ -39,18 +39,18 @@ const MessagesGroup = memo(
         onScrollToMessage
     }: TMessagesGroupProps) => {
         const firstMessage = group[0];
-        const user = useUserById(firstMessage.userId);
+        const userName = useUserName(firstMessage.userId);
         const nameColor = useUserNameColor(firstMessage.userId);
         const date = new Date(firstMessage.createdAt);
         const isOwnUser = useIsOwnUser(firstMessage.userId);
-        const isDeletedUser = user?.name === DELETED_USER_IDENTITY_AND_NAME;
+        const isDeletedUser = userName === DELETED_USER_IDENTITY_AND_NAME;
 
-        if (!user) return null;
+        if (userName === undefined) return null;
 
         return (
             <div className="flex min-w-0 max-w-dvw gap-1 pl-2 pt-2 pr-2">
                 <UserAvatar
-                    userId={user.id}
+                    userId={firstMessage.userId}
                     className="h-10 w-10"
                     showUserPopover
                 />
@@ -66,7 +66,10 @@ const MessagesGroup = memo(
                                 isDeletedUser ? undefined : { color: nameColor }
                             }
                         >
-                            {getRenderedUsername(user, user.id)}
+                            {getRenderedUsername(
+                                { name: userName },
+                                firstMessage.userId
+                            )}
                         </span>
                         <span
                             className="text-primary/60 text-xs"

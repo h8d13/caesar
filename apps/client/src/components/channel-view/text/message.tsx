@@ -7,7 +7,8 @@ import { useIsLatestOwnMessage } from '@/features/server/messages/hooks';
 import {
     useIsOwnUser,
     useOwnUserId,
-    useUserById
+    useUserHasRole,
+    useUserName
 } from '@/features/server/users/hooks';
 import { E2EE_LOCKED_MESSAGE, hasPriv } from '@/lib/e2ee';
 import { useDecryptedMessage } from '@/lib/use-decrypted-message';
@@ -56,7 +57,7 @@ const Message = memo(
         const ownUserId = useOwnUserId();
         const can = useCan();
         const isOwner = useIsOwnUserOwner();
-        const author = useUserById(message.userId);
+        const isAuthorOwner = useUserHasRole(message.userId, OWNER_ROLE_ID);
         const channel = useChannelById(message.channelId);
         const dmReadByPeer = useDmReadByPeer(message.channelId);
         const isLatestOwn = useIsLatestOwnMessage(
@@ -90,8 +91,8 @@ const Message = memo(
             () =>
                 isFromOwnUser ||
                 (can(Permission.MANAGE_MESSAGES) &&
-                    (isOwner || !author?.roleIds.includes(OWNER_ROLE_ID))),
-            [can, isFromOwnUser, isOwner, author]
+                    (isOwner || !isAuthorOwner)),
+            [can, isFromOwnUser, isOwner, isAuthorOwner]
         );
 
         // highlight bar when @mentioned. checks decrypted content if E2EE.
@@ -100,7 +101,7 @@ const Message = memo(
             [displayMessage.content, ownUserId]
         );
 
-        const replyToUser = useUserById(message.replyTo?.userId ?? -1);
+        const replyToUserName = useUserName(message.replyTo?.userId ?? -1);
 
         // stable: MessageActions is memo
         const handleEdit = useCallback(() => setIsEditing(true), []);
@@ -134,7 +135,7 @@ const Message = memo(
                             >
                                 <CornerUpRight className="h-3 w-3 shrink-0" />
                                 <span className="font-medium shrink-0">
-                                    {replyToUser?.name ?? 'Unknown'}
+                                    {replyToUserName ?? 'Unknown'}
                                 </span>
                                 <span className="truncate opacity-70">
                                     {decrypted.replyContent
