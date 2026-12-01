@@ -2,11 +2,11 @@ import { createGameLedgerBindings } from '../shared-bindings';
 import { setRuntime } from './router';
 import { CrashRuntime } from './runtime';
 
-const initCrash = async () => {
+const initCrash = () => {
   const runtime = new CrashRuntime(createGameLedgerBindings('crash'));
 
   setRuntime(runtime);
-  await runtime.start();
+  runtime.start();
 };
 
 export { initCrash };

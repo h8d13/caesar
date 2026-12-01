@@ -9,7 +9,12 @@ import {
 import { db } from '@server/db';
 import { createHash } from 'crypto';
 import { desc, eq, isNotNull } from 'drizzle-orm';
-import { runDetached, withBalanceLock } from '../shared-bindings';
+import {
+  NO_ROUND,
+  runDetached,
+  singleFlight,
+  withBalanceLock
+} from '../shared-bindings';
 import {
   BETTING_PHASE_DURATION_MS,
   CRASHED_PHASE_DURATION_MS,
@@ -34,7 +39,7 @@ type ActiveBetInternal = {
 class CrashRuntime {
   private callbacks: TCrashLedgerCallbacks;
   private phase: CrashPhase = CrashPhase.BETTING;
-  private roundId = 0;
+  private roundId = NO_ROUND;
   private crashPoint = 1;
   private multiplier = 1;
   private phaseStartedAt = 0;
@@ -50,8 +55,8 @@ class CrashRuntime {
     this.callbacks = callbacks;
   }
 
-  async start() {
-    await this.startBettingPhase();
+  start() {
+    this.awaitFirstBet();
   }
 
   subscribeToState(cb: (state: TCrashStateUpdate) => void): () => void {
@@ -117,6 +122,8 @@ class CrashRuntime {
       if (balance < amount) {
         throw new Error('Insufficient balance');
       }
+
+      if (this.roundId === NO_ROUND) await this.openRound();
 
       const ledgerEntryId = await this.callbacks.createLedgerEntry(
         userId,
@@ -187,24 +194,40 @@ class CrashRuntime {
 
   // --- Private methods ---
 
-  private async startBettingPhase() {
+  // Betting is open, on no round yet (NO_ROUND).
+  private awaitFirstBet() {
     this.phase = CrashPhase.BETTING;
     this.multiplier = 1;
     this.activeBets = [];
-    this.crashPoint = this.generateCrashPoint();
+    this.roundId = NO_ROUND;
     this.phaseStartedAt = Date.now();
+
+    this.notifyStateSubscribers();
+  }
+
+  // The first bet opens the round: its crash point is drawn and stored
+  // before that bet, or any other, is taken, and the countdown the rest of
+  // the table can still bet in starts now. Bets arriving together share
+  // the one round.
+  private openRound = singleFlight(() => this.insertRound());
+
+  private async insertRound() {
+    const crashPoint = this.generateCrashPoint();
+    const startedAt = Date.now();
 
     const round = await db
       .insert(crashRounds)
       .values({
-        crashPoint: this.crashPoint,
-        hash: this.hashCrashPoint(this.crashPoint),
-        startedAt: this.phaseStartedAt
+        crashPoint,
+        hash: this.hashCrashPoint(crashPoint),
+        startedAt
       })
       .returning({ id: crashRounds.id })
       .get();
 
+    this.crashPoint = crashPoint;
     this.roundId = round.id;
+    this.phaseStartedAt = startedAt;
 
     this.notifyStateSubscribers();
 
@@ -214,6 +237,7 @@ class CrashRuntime {
   }
 
   private async startFlyingPhase() {
+    // the bet that opened the round did not go through
     if (this.activeBets.length === 0) {
       this.multiplier = this.crashPoint;
       await this.startCrashedPhase();
@@ -282,7 +306,7 @@ class CrashRuntime {
     this.notifyResultSubscribers(result);
 
     setTimeout(() => {
-      runDetached('crash betting phase', this.startBettingPhase());
+      this.awaitFirstBet();
     }, CRASHED_PHASE_DURATION_MS);
   }
 
@@ -310,7 +334,11 @@ class CrashRuntime {
   }
 
   private getPhaseDuration(): number | null {
-    if (this.phase === CrashPhase.BETTING) return BETTING_PHASE_DURATION_MS;
+    // no countdown before the first bet
+    if (this.phase === CrashPhase.BETTING) {
+      return this.roundId === NO_ROUND ? null : BETTING_PHASE_DURATION_MS;
+    }
+
     if (this.phase === CrashPhase.CRASHED) return CRASHED_PHASE_DURATION_MS;
     return null;
   }

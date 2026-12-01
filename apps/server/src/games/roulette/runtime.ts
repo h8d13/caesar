@@ -14,7 +14,12 @@ import {
 import { db } from '@server/db';
 import { createHash, randomInt } from 'crypto';
 import { desc, eq, isNotNull } from 'drizzle-orm';
-import { runDetached, withBalanceLock } from '../shared-bindings';
+import {
+  NO_ROUND,
+  runDetached,
+  singleFlight,
+  withBalanceLock
+} from '../shared-bindings';
 import {
   BETTING_PHASE_DURATION_MS,
   MAX_BET,
@@ -39,7 +44,7 @@ type ActiveBetInternal = {
 class RouletteRuntime {
   private callbacks: TRouletteLedgerCallbacks;
   private phase: RoulettePhase = RoulettePhase.BETTING;
-  private roundId = 0;
+  private roundId = NO_ROUND;
   private winningNumber = 0;
   private phaseStartedAt = 0;
   private activeBets: ActiveBetInternal[] = [];
@@ -54,8 +59,8 @@ class RouletteRuntime {
     this.callbacks = callbacks;
   }
 
-  async start() {
-    await this.startBettingPhase();
+  start() {
+    this.awaitFirstBet();
   }
 
   subscribeToState(cb: (state: TRouletteStateUpdate) => void): () => void {
@@ -137,6 +142,8 @@ class RouletteRuntime {
         throw new Error('Insufficient balance');
       }
 
+      if (this.roundId === NO_ROUND) await this.openRound();
+
       const ledgerEntryId = await this.callbacks.createLedgerEntry(
         userId,
         -amount,
@@ -207,25 +214,42 @@ class RouletteRuntime {
 
   // --- Private methods ---
 
-  private async startBettingPhase() {
+  // Betting is open, on no round yet (NO_ROUND).
+  private awaitFirstBet() {
     this.phase = RoulettePhase.BETTING;
     this.activeBets = [];
-    this.winningNumber = this.generateWinningNumber();
-    this.lightningNumbers = this.generateLightningNumbers();
+    this.roundId = NO_ROUND;
     this.phaseStartedAt = Date.now();
+
+    this.notifyStateSubscribers();
+  }
+
+  // The first bet opens the round: its outcome is drawn and stored before
+  // that bet, or any other, is taken, and the countdown the rest of the
+  // table can still bet in starts now. Bets arriving together share the
+  // one round.
+  private openRound = singleFlight(() => this.insertRound());
+
+  private async insertRound() {
+    const winningNumber = this.generateWinningNumber();
+    const lightningNumbers = this.generateLightningNumbers();
+    const startedAt = Date.now();
 
     const round = await db
       .insert(rouletteRounds)
       .values({
-        winningNumber: this.winningNumber,
-        lightningNumbers: JSON.stringify(this.lightningNumbers),
-        hash: this.hashWinningNumber(this.winningNumber),
-        startedAt: this.phaseStartedAt
+        winningNumber,
+        lightningNumbers: JSON.stringify(lightningNumbers),
+        hash: this.hashWinningNumber(winningNumber),
+        startedAt
       })
       .returning({ id: rouletteRounds.id })
       .get();
 
+    this.winningNumber = winningNumber;
+    this.lightningNumbers = lightningNumbers;
     this.roundId = round.id;
+    this.phaseStartedAt = startedAt;
 
     this.notifyStateSubscribers();
 
@@ -302,7 +326,7 @@ class RouletteRuntime {
     this.notifyResultSubscribers(result);
 
     setTimeout(() => {
-      runDetached('roulette betting phase', this.startBettingPhase());
+      this.awaitFirstBet();
     }, RESULT_PHASE_DURATION_MS);
   }
 
@@ -348,8 +372,12 @@ class RouletteRuntime {
     }));
   }
 
-  private getPhaseDuration(): number {
-    if (this.phase === RoulettePhase.BETTING) return BETTING_PHASE_DURATION_MS;
+  private getPhaseDuration(): number | null {
+    // no countdown before the first bet
+    if (this.phase === RoulettePhase.BETTING) {
+      return this.roundId === NO_ROUND ? null : BETTING_PHASE_DURATION_MS;
+    }
+
     if (this.phase === RoulettePhase.SPINNING)
       return SPINNING_PHASE_DURATION_MS;
     return RESULT_PHASE_DURATION_MS;
