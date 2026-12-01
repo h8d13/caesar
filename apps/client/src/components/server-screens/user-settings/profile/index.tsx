@@ -1,6 +1,6 @@
 import { DatePicker } from '@/components/date-picker';
 import { SettingsFooterActions } from '@/components/server-screens/settings-footer-actions';
-import { useOwnPublicUser } from '@/features/server/users/hooks';
+import { useOwnUser } from '@/features/server/users/hooks';
 import { useForm } from '@/hooks/use-form';
 import { useLatestCallback } from '@/hooks/use-latest-callback';
 import { getTRPCClient } from '@/lib/trpc';
@@ -40,7 +40,7 @@ const timestampToIso = (ts: number): string => {
 };
 
 const Profile = memo(() => {
-    const ownPublicUser = useOwnPublicUser();
+    const ownPublicUser = useOwnUser();
     const { setTrpcErrors, r, rr, values, onChange } = useForm({
         name: ownPublicUser?.name ?? '',
         bannerColor: ownPublicUser?.bannerColor ?? '#FFFFFF',

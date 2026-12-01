@@ -5,7 +5,7 @@ import {
     usePublicServerSettings
 } from '@/features/server/hooks';
 import { setAppearOffline } from '@/features/server/users/actions';
-import { useOwnPublicUser } from '@/features/server/users/hooks';
+import { useOwnUser } from '@/features/server/users/hooks';
 import { useMedia } from '@/features/server/voice/hooks';
 import { cn } from '@/lib/utils';
 import { ChannelPermission } from '@caesar/shared';
@@ -40,7 +40,7 @@ import { UserAvatar } from '../user-avatar';
 import { UserPopover } from '../user-popover';
 
 const UserControl = memo(() => {
-    const ownPublicUser = useOwnPublicUser();
+    const ownPublicUser = useOwnUser();
     const currentVoiceChannelId = useCurrentVoiceChannelId();
     const { ownVoiceState, toggleMic, toggleSound } = useMedia();
     const channelCan = useChannelCan(currentVoiceChannelId);

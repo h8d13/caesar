@@ -9,7 +9,7 @@ import {
     useBrowserNotificationsForMentions
 } from '@/features/app/hooks';
 import { setSendDmReadReceipts } from '@/features/server/users/actions';
-import { useOwnPublicUser } from '@/features/server/users/hooks';
+import { useOwnUser } from '@/features/server/users/hooks';
 import {
     Card,
     CardContent,
@@ -26,7 +26,7 @@ const Notifications = memo(() => {
     const browserNotificationsForMentions =
         useBrowserNotificationsForMentions();
     const browserNotificationsForDms = useBrowserNotificationsForDms();
-    const ownPublicUser = useOwnPublicUser();
+    const ownPublicUser = useOwnUser();
     const sendDmReadReceipts = ownPublicUser?.sendDmReadReceipts ?? false;
 
     return (

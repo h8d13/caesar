@@ -2,7 +2,6 @@ import type { IRootState } from '@/features/store';
 import { useSelector } from 'react-redux';
 import {
     isOwnUserSelector,
-    ownPublicUserSelector,
     ownUserIdSelector,
     ownUserSelector,
     userByIdSelector,
@@ -27,9 +26,6 @@ export const useUserById = (userId: number) =>
 // every field change of the user object
 export const useUserExists = (userId: number) =>
     useSelector((state: IRootState) => !!userByIdSelector(state, userId));
-
-export const useOwnPublicUser = () =>
-    useSelector((state: IRootState) => ownPublicUserSelector(state));
 
 export const useUserStatus = (userId: number) =>
     useSelector((state: IRootState) => userStatusSelector(state, userId));
