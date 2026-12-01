@@ -14,8 +14,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# The server's data dir is a tmpfs, so every run starts from an empty
+# server. podman fills a new tmpfs with what the mount point holds (the
+# bind-mounted checkout's dev data, if any) unless told not to. docker
+# does not copy, and rejects the option.
+data_tmpfs=/app/apps/server/data
+
 if command -v podman >/dev/null 2>&1; then
 	engine=(podman)
+	data_tmpfs+=:notmpcopyup
 elif command -v docker >/dev/null 2>&1; then
 	engine=(docker)
 else
@@ -39,5 +46,5 @@ exec "${engine[@]}" run --rm --init --ipc=host \
 	-v caesar-previews_shared_node_modules:/app/packages/shared/node_modules \
 	-v caesar-previews_ui_node_modules:/app/packages/ui/node_modules \
 	-v caesar-previews_pnpm:/pnpm \
-	--tmpfs /app/apps/server/data \
+	--tmpfs "$data_tmpfs" \
 	caesar-previews previews-entry "$@"
