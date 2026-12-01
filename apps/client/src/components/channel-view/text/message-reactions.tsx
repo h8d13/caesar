@@ -108,6 +108,39 @@ type TReactionProps = {
     userIds: number[];
 };
 
+type TReactionTooltipProps = Pick<TReactionProps, 'emoji' | 'file' | 'userIds'>;
+
+// Rendered as the tooltip's content, so only while it is open. The name
+// map is rebuilt on every change to any user: read by each reaction chip,
+// it re-rendered them all every time someone came online.
+const ReactionTooltip = memo(
+    ({ emoji, file, userIds }: TReactionTooltipProps) => {
+        const usernames = useUsernames();
+        const names = userIds
+            .slice(0, MAX_REACTORS_PREVIEW)
+            .map((userId) => usernames[userId] || 'Unknown');
+
+        if (userIds.length > MAX_REACTORS_PREVIEW) {
+            names.push(`and ${userIds.length - MAX_REACTORS_PREVIEW} more`);
+        }
+
+        return (
+            <TooltipPreview
+                emojiName={emoji}
+                reacters={names.join(', ')}
+                emojiSlot={
+                    <Emoji
+                        emoji={emoji}
+                        file={file}
+                        className="w-10 h-10"
+                        nativeEmojiClassName="text-[28px]"
+                    />
+                }
+            />
+        );
+    }
+);
+
 const Reaction = memo(
     ({
         emoji,
@@ -117,33 +150,13 @@ const Reaction = memo(
         file,
         userIds
     }: TReactionProps) => {
-        const usernames = useUsernames();
-        const tooltipContent = useMemo(() => {
-            const names = userIds
-                .slice(0, MAX_REACTORS_PREVIEW)
-                .map((userId) => usernames[userId] || 'Unknown');
-
-            if (userIds.length > MAX_REACTORS_PREVIEW) {
-                names.push(`and ${userIds.length - MAX_REACTORS_PREVIEW} more`);
-            }
-
-            return names.join(', ');
-        }, [userIds, usernames]);
-
         return (
             <Tooltip
                 content={
-                    <TooltipPreview
-                        emojiName={emoji}
-                        reacters={tooltipContent}
-                        emojiSlot={
-                            <Emoji
-                                emoji={emoji}
-                                file={file}
-                                className="w-10 h-10"
-                                nativeEmojiClassName="text-[28px]"
-                            />
-                        }
+                    <ReactionTooltip
+                        emoji={emoji}
+                        file={file}
+                        userIds={userIds}
                     />
                 }
             >
