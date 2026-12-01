@@ -135,7 +135,7 @@ const applyStreamPermissions = async (
       runtime.removeProducer(userId, kind);
       changed = true;
 
-      pubsub.publishForChannel(runtime.id, ServerEvents.VOICE_PRODUCER_CLOSED, {
+      pubsub.publish(ServerEvents.VOICE_PRODUCER_CLOSED, {
         channelId: runtime.id,
         remoteId: userId,
         kind,

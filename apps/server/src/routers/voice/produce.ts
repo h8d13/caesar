@@ -69,15 +69,11 @@ const produceRoute = voiceProcedure
       input.qualityLayers
     );
 
-    ctx.pubsub.publishForChannel(
-      ctx.voiceChannelId,
-      ServerEvents.VOICE_NEW_PRODUCER,
-      {
-        channelId: ctx.voiceChannelId,
-        remoteId: ctx.user.id,
-        kind: input.kind
-      }
-    );
+    ctx.pubsub.publish(ServerEvents.VOICE_NEW_PRODUCER, {
+      channelId: ctx.voiceChannelId,
+      remoteId: ctx.user.id,
+      kind: input.kind
+    });
 
     return producer.id;
   });
