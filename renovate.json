@@ -97,7 +97,7 @@
     {
       "customType": "regex",
       "description": "corepack is npm-installed in the images since Node 25 stopped bundling it",
-      "managerFilePatterns": ["/^Dockerfile\\.(dev|prod)$/"],
+      "managerFilePatterns": ["/^Dockerfile\\./"],
       "matchStrings": ["npm install -g corepack@(?<currentValue>[0-9.]+)"],
       "depNameTemplate": "corepack",
       "datasourceTemplate": "npm"
