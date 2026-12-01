@@ -5,16 +5,7 @@ import { eq, sql } from 'drizzle-orm';
 import { describe, expect, test } from 'vite-plus/test';
 import { CoinflipRuntime } from '../coinflip/runtime';
 import { createGameLedgerBindings } from '../shared-bindings';
-
-const fund = (userId: number, amount: number) =>
-  tdb.insert(socialCreditLedger).values({
-    targetId: userId,
-    voterId: null,
-    ledgerableType: 'test',
-    ledgerableId: null,
-    amount,
-    createdAt: Date.now()
-  });
+import { fund } from './fund';
 
 const balanceOf = async (userId: number) => {
   const row = await tdb

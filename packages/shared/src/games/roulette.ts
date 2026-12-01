@@ -68,7 +68,9 @@ export type TRouletteStateUpdate = {
   phase: RoulettePhase;
   roundId: number;
   phaseStartedAt: number;
-  phaseDuration: number;
+  // null while betting is open with no round yet: one starts, and its
+  // countdown with it, at the first bet
+  phaseDuration: number | null;
   winningNumber: number | null; // only revealed during RESULT phase
   bets: TRouletteActiveBet[];
   lightningNumbers: TLightningNumber[];

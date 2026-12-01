@@ -36,13 +36,27 @@ type TPhaseCountdownProps = {
 
 const PhaseCountdown = memo(
     ({ phaseStartedAt, phaseDuration }: TPhaseCountdownProps) => {
-        const now = useNow(100);
-        const remaining =
-            phaseStartedAt && phaseDuration
-                ? Math.max(0, phaseDuration - (now - phaseStartedAt))
-                : null;
+        // ticks only while there is a countdown to show: an idle table can
+        // stay open for hours
+        const now = useNow(100, !!phaseStartedAt && !!phaseDuration);
 
-        if (remaining === null) return null;
+        if (!phaseStartedAt) return null; // no state yet
+
+        // no countdown: no round yet, the first bet starts one
+        if (!phaseDuration) {
+            return (
+                <span className="text-sm text-muted-foreground">
+                    The round starts with the first bet
+                </span>
+            );
+        }
+
+        // clamped: `now` is as old as the last tick when counting resumes
+        const remaining = Math.min(
+            phaseDuration,
+            Math.max(0, phaseDuration - (now - phaseStartedAt))
+        );
+
         return (
             <span className="text-sm tabular-nums text-muted-foreground">
                 {(remaining / 1000).toFixed(1)}s
