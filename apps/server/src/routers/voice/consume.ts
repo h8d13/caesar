@@ -68,15 +68,11 @@ const consumeRoute = voiceProcedure
     consumer.on('producerclose', () => {
       if (!ctx.currentVoiceChannelId) return;
 
-      ctx.pubsub.publishForChannel(
-        ctx.currentVoiceChannelId,
-        ServerEvents.VOICE_PRODUCER_CLOSED,
-        {
-          channelId: ctx.currentVoiceChannelId,
-          remoteId: input.remoteId,
-          kind: input.kind
-        }
-      );
+      ctx.pubsub.publish(ServerEvents.VOICE_PRODUCER_CLOSED, {
+        channelId: ctx.currentVoiceChannelId,
+        remoteId: input.remoteId,
+        kind: input.kind
+      });
     });
 
     const qualityLayers =

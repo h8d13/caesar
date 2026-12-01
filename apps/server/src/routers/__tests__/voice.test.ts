@@ -389,7 +389,7 @@ describe('voice router', () => {
 
     const closed: unknown[] = [];
     const sub = pubsub
-      .subscribeAcrossChannels(ServerEvents.VOICE_PRODUCER_CLOSED)
+      .subscribe(ServerEvents.VOICE_PRODUCER_CLOSED)
       .subscribe({ next: (event) => closed.push(event) });
 
     try {
@@ -669,7 +669,7 @@ describe('voice producer events', () => {
   };
 
   const publish = () =>
-    pubsub.publishForChannel(voiceChannelId, ServerEvents.VOICE_NEW_PRODUCER, {
+    pubsub.publish(ServerEvents.VOICE_NEW_PRODUCER, {
       channelId: voiceChannelId,
       remoteId: 1,
       kind: StreamKind.AUDIO
