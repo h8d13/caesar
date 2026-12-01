@@ -25,7 +25,6 @@ const subscribeToRoulette = () => {
                     lightningNumbers: result.lightningNumbers
                 })
             );
-            store.dispatch(rouletteSliceActions.addRoundWins(result.bets));
         },
         onError: (err) => console.error('roulette.onRoundResult error:', err)
     });

@@ -30,9 +30,7 @@ import type { TDisconnectInfo, TMessagesMap } from './types';
 
 export interface IServerState {
     connected: boolean;
-    connecting: boolean;
     disconnectInfo?: TDisconnectInfo;
-    serverId?: string;
     version?: string;
     categories: TCategory[];
     channels: TChannel[];
@@ -49,7 +47,6 @@ export interface IServerState {
     roles: TJoinedRole[];
     publicSettings: TPublicServerSettings | undefined;
     info: TServerInfo | undefined;
-    loadingInfo: boolean;
     typingMap: {
         [channelId: number]: number[];
     };
@@ -91,9 +88,7 @@ export interface IServerState {
 
 const initialState: IServerState = {
     connected: false,
-    connecting: false,
     disconnectInfo: undefined,
-    serverId: undefined,
     version: undefined,
     ownUserId: undefined,
     categories: [],
@@ -108,7 +103,6 @@ const initialState: IServerState = {
     roles: [],
     publicSettings: undefined,
     info: undefined,
-    loadingInfo: false,
     typingMap: {},
     voiceMap: {},
     ownVoiceState: {
@@ -165,10 +159,6 @@ export const serverSlice = createSlice({
                 info: state.info
             });
         },
-        setConnected: (state, action: PayloadAction<boolean>) => {
-            state.connected = action.payload;
-            state.connecting = false;
-        },
         setUserSpeaking: (
             state,
             action: PayloadAction<{ userId: number; intensity: number }>
@@ -180,17 +170,8 @@ export const serverSlice = createSlice({
                 state.speakingMap[userId] = intensity;
             }
         },
-        setConnecting: (state, action: PayloadAction<boolean>) => {
-            state.connecting = action.payload;
-        },
-        setServerId: (state, action: PayloadAction<string | undefined>) => {
-            state.serverId = action.payload;
-        },
         setInfo: (state, action: PayloadAction<TServerInfo | undefined>) => {
             state.info = action.payload;
-        },
-        setLoadingInfo: (state, action: PayloadAction<boolean>) => {
-            state.loadingInfo = action.payload;
         },
         setDisconnectInfo: (
             state,
@@ -201,7 +182,6 @@ export const serverSlice = createSlice({
         setInitialData: (
             state,
             action: PayloadAction<{
-                serverId: string;
                 version: string;
                 categories: TCategory[];
                 channels: TChannel[];
@@ -226,7 +206,6 @@ export const serverSlice = createSlice({
             state.ownUserId = action.payload.ownUserId;
             state.publicSettings = action.payload.publicSettings;
             state.voiceMap = action.payload.voiceMap;
-            state.serverId = action.payload.serverId;
             state.version = action.payload.version;
             state.channelPermissions = action.payload.channelPermissions;
             state.readStatesMap = action.payload.readStates;
@@ -321,9 +300,6 @@ export const serverSlice = createSlice({
             updateWindow(state, channelId, dropJumpWindow);
         },
 
-        clearTypingUsers: (state, action: PayloadAction<number>) => {
-            delete state.typingMap[action.payload];
-        },
         addTypingUser: (
             state,
             action: PayloadAction<{ channelId: number; userId: number }>
@@ -349,9 +325,6 @@ export const serverSlice = createSlice({
         },
         // USERS ------------------------------------------------------------
 
-        setUsers: (state, action: PayloadAction<TJoinedPublicUser[]>) => {
-            state.users = action.payload;
-        },
         updateUser: (
             state,
             action: PayloadAction<{
@@ -471,9 +444,6 @@ export const serverSlice = createSlice({
 
         // ROLES ------------------------------------------------------------
 
-        setRoles: (state, action: PayloadAction<TJoinedRole[]>) => {
-            state.roles = action.payload;
-        },
         updateRole: (
             state,
             action: PayloadAction<{
@@ -507,9 +477,6 @@ export const serverSlice = createSlice({
 
         // CHANNELS ------------------------------------------------------------
 
-        setChannels: (state, action: PayloadAction<TChannel[]>) => {
-            state.channels = action.payload;
-        },
         updateChannel: (
             state,
             action: PayloadAction<{
@@ -666,9 +633,6 @@ export const serverSlice = createSlice({
 
         // EMOJIS ------------------------------------------------------------
 
-        setEmojis: (state, action: PayloadAction<TJoinedEmoji[]>) => {
-            state.emojis = action.payload;
-        },
         updateEmoji: (
             state,
             action: PayloadAction<{
@@ -699,9 +663,6 @@ export const serverSlice = createSlice({
 
         // SOUNDS ------------------------------------------------------------
 
-        setSounds: (state, action: PayloadAction<TJoinedSound[]>) => {
-            state.sounds = action.payload;
-        },
         addSound: (state, action: PayloadAction<TJoinedSound>) => {
             const exists = state.sounds.find((s) => s.id === action.payload.id);
 
@@ -732,9 +693,6 @@ export const serverSlice = createSlice({
 
         // CATEGORIES ------------------------------------------------------------
 
-        setCategories: (state, action: PayloadAction<TCategory[]>) => {
-            state.categories = action.payload;
-        },
         addCategory: (state, action: PayloadAction<TCategory>) => {
             const exists = state.categories.find(
                 (c) => c.id === action.payload.id
