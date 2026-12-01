@@ -18,7 +18,7 @@ import type {
     TVoiceMap,
     TVoiceUserState
 } from '@caesar/shared';
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, original, type PayloadAction } from '@reduxjs/toolkit';
 import {
     appendNewerPage,
     dropJumpWindow,
@@ -136,13 +136,22 @@ const initialState: IServerState = {
     guestMode: false
 };
 
+// A channel's stored messages, read past the draft: the window functions
+// only read them and build new lists, and reading through the draft makes
+// Immer wrap every stored message in a proxy on each call.
+const storedMessages = (state: IServerState, channelId: number) => {
+    const messages = state.messagesMap[channelId];
+
+    return messages ? original(messages) : [];
+};
+
 const updateWindow = (
     state: IServerState,
     channelId: number,
     update: (current: TMessageWindow) => TMessageWindow
 ) => {
     const { messages, newerCursor } = update({
-        messages: state.messagesMap[channelId] ?? [],
+        messages: storedMessages(state, channelId),
         newerCursor: state.newerCursorMap[channelId]
     });
 
@@ -241,9 +250,19 @@ export const serverSlice = createSlice({
             const { channelId, messages } = action.payload;
 
             state.messagesMap[channelId] = merge(
-                state.messagesMap[channelId] ?? [],
+                storedMessages(state, channelId),
                 messages
             );
+
+            // a message from someone ends their typing indicator, here and
+            // not with a dispatch per author after this one
+            const typing = state.typingMap[channelId];
+
+            if (typing?.some((id) => messages.some((m) => m.userId === id))) {
+                state.typingMap[channelId] = typing.filter(
+                    (id) => !messages.some((m) => m.userId === id)
+                );
+            }
         },
         updateMessage: (
             state,
@@ -341,7 +360,12 @@ export const serverSlice = createSlice({
             action: PayloadAction<{ channelId: number; userId: number }>
         ) => {
             const { channelId, userId } = action.payload;
-            const typingUsers = state.typingMap[channelId] || [];
+            const typingUsers = state.typingMap[channelId];
+
+            // nobody to remove: leave the state as it is. Assigning the
+            // filtered copy would be a change, and every subscriber of the
+            // store would run its selector for it.
+            if (!typingUsers?.includes(userId)) return;
 
             state.typingMap[channelId] = typingUsers.filter(
                 (id) => id !== userId
