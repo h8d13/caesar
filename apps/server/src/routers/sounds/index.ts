@@ -1,11 +1,7 @@
-import { t } from '@server/utils/trpc';
+import { ServerEvents } from '@caesar/shared';
+import { eventRoute, t } from '@server/utils/trpc';
 import { addSoundRoute } from './add-sound';
 import { deleteSoundRoute } from './delete-sound';
-import {
-  onSoundCreateRoute,
-  onSoundDeleteRoute,
-  onSoundUpdateRoute
-} from './events';
 import { getSoundsRoute } from './get-sounds';
 import { updateSoundRoute } from './update-sound';
 
@@ -14,7 +10,7 @@ export const soundsRouter = t.router({
   update: updateSoundRoute,
   delete: deleteSoundRoute,
   getAll: getSoundsRoute,
-  onCreate: onSoundCreateRoute,
-  onDelete: onSoundDeleteRoute,
-  onUpdate: onSoundUpdateRoute
+  onCreate: eventRoute(ServerEvents.SOUND_CREATE),
+  onDelete: eventRoute(ServerEvents.SOUND_DELETE),
+  onUpdate: eventRoute(ServerEvents.SOUND_UPDATE)
 });

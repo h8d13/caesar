@@ -1,6 +1,6 @@
 import { ServerEvents } from '@caesar/shared';
 import { activitiesProcedure } from '@server/games/shared-bindings';
-import { t } from '@server/utils/trpc';
+import { eventRoute, t } from '@server/utils/trpc';
 import z from 'zod';
 
 // Single shared watch-party state for this server instance. In memory: a watch
@@ -61,15 +61,9 @@ const clearRoute = activitiesProcedure.mutation(({ ctx }) => {
   return state;
 });
 
-// Global publish/subscribe pair: the watch party is server-wide, so every
-// connected client listens regardless of channel/user.
-const onUpdateRoute = activitiesProcedure.subscription(({ ctx }) => {
-  return ctx.pubsub.subscribe(ServerEvents.WATCH_PARTY_UPDATE);
-});
-
 export const watchPartyRouter = t.router({
   getState: getStateRoute,
   setUrl: setUrlRoute,
   clear: clearRoute,
-  onUpdate: onUpdateRoute
+  onUpdate: eventRoute(ServerEvents.WATCH_PARTY_UPDATE, activitiesProcedure)
 });

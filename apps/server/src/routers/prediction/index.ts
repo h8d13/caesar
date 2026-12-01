@@ -12,7 +12,7 @@ import {
   withBalanceLock
 } from '@server/games/shared-bindings';
 import { pubsub } from '@server/utils/pubsub';
-import { rateLimitedProcedure, t } from '@server/utils/trpc';
+import { eventRoute, rateLimitedProcedure, t } from '@server/utils/trpc';
 import { and, countDistinct, desc, eq, sql } from 'drizzle-orm';
 import z from 'zod';
 
@@ -413,16 +413,11 @@ const cancelRoute = activitiesProcedure
     return stateFor(ctx.userId, await broadcast());
   });
 
-// Server-wide pool, so the global publish/subscribe pair: every client listens.
-const onUpdateRoute = activitiesProcedure.subscription(({ ctx }) => {
-  return ctx.pubsub.subscribe(ServerEvents.PREDICTION_POOL_UPDATE);
-});
-
 export const predictionRouter = t.router({
   getState: getStateRoute,
   create: createPoolRoute,
   stake: stakeRoute,
   resolve: resolveRoute,
   cancel: cancelRoute,
-  onUpdate: onUpdateRoute
+  onUpdate: eventRoute(ServerEvents.PREDICTION_POOL_UPDATE, activitiesProcedure)
 });

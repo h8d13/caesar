@@ -1,5 +1,5 @@
 import { ServerEvents } from '@caesar/shared';
-import { protectedProcedure, t } from '@server/utils/trpc';
+import { protectedProcedure, t, userEventRoute } from '@server/utils/trpc';
 import { observable } from '@trpc/server/observable';
 import { acceptCallRoute } from './accept-call';
 import { callRoute, isRingingFresh, pendingCalls } from './call';
@@ -10,28 +10,6 @@ import { hangupCallRoute } from './hangup-call';
 import { openDirectMessageRoute } from './open-direct-message';
 import { setEphemeralRoute } from './set-ephemeral';
 import { wipeConversationRoute } from './wipe-conversation';
-
-const onDmConversationOpenRoute = protectedProcedure.subscription(
-  async ({ ctx }) => {
-    return ctx.pubsub.subscribeFor(
-      ctx.userId,
-      ServerEvents.DM_CONVERSATION_OPEN
-    );
-  }
-);
-
-const onDmEphemeralUpdateRoute = protectedProcedure.subscription(
-  async ({ ctx }) => {
-    return ctx.pubsub.subscribeFor(
-      ctx.userId,
-      ServerEvents.DM_EPHEMERAL_UPDATE
-    );
-  }
-);
-
-const onDmWipedRoute = protectedProcedure.subscription(async ({ ctx }) => {
-  return ctx.pubsub.subscribeFor(ctx.userId, ServerEvents.DM_WIPED);
-});
 
 const onCallRingRoute = protectedProcedure.subscription(async ({ ctx }) => {
   return observable<{ channelId: number; callerId: number }>((observer) => {
@@ -53,18 +31,6 @@ const onCallRingRoute = protectedProcedure.subscription(async ({ ctx }) => {
   });
 });
 
-const onCallAcceptedRoute = protectedProcedure.subscription(async ({ ctx }) => {
-  return ctx.pubsub.subscribeFor(ctx.userId, ServerEvents.DM_CALL_ACCEPTED);
-});
-
-const onCallEndedRoute = protectedProcedure.subscription(async ({ ctx }) => {
-  return ctx.pubsub.subscribeFor(ctx.userId, ServerEvents.DM_CALL_ENDED);
-});
-
-const onDmReadRoute = protectedProcedure.subscription(async ({ ctx }) => {
-  return ctx.pubsub.subscribeFor(ctx.userId, ServerEvents.DM_READ);
-});
-
 export const dmsRouter = t.router({
   get: getDirectMessagesRoute,
   open: openDirectMessageRoute,
@@ -75,11 +41,11 @@ export const dmsRouter = t.router({
   startCall: callRoute,
   acceptCall: acceptCallRoute,
   hangupCall: hangupCallRoute,
-  onConversationOpen: onDmConversationOpenRoute,
-  onEphemeralUpdate: onDmEphemeralUpdateRoute,
-  onWiped: onDmWipedRoute,
+  onConversationOpen: userEventRoute(ServerEvents.DM_CONVERSATION_OPEN),
+  onEphemeralUpdate: userEventRoute(ServerEvents.DM_EPHEMERAL_UPDATE),
+  onWiped: userEventRoute(ServerEvents.DM_WIPED),
   onCallRing: onCallRingRoute,
-  onCallAccepted: onCallAcceptedRoute,
-  onCallEnded: onCallEndedRoute,
-  onRead: onDmReadRoute
+  onCallAccepted: userEventRoute(ServerEvents.DM_CALL_ACCEPTED),
+  onCallEnded: userEventRoute(ServerEvents.DM_CALL_ENDED),
+  onRead: userEventRoute(ServerEvents.DM_READ)
 });

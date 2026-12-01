@@ -2,7 +2,7 @@ import { LayerType, ServerEvents, type Layer } from '@caesar/shared';
 import { activitiesProcedure } from '@server/games/shared-bindings';
 import { MAX_LAYERS, whiteboard } from '@server/runtimes/whiteboard';
 import { invariant } from '@server/utils/invariant';
-import { t } from '@server/utils/trpc';
+import { eventRoute, t } from '@server/utils/trpc';
 import { z } from 'zod';
 
 // Every layer is broadcast to every client and kept in server memory, so
@@ -116,30 +116,6 @@ const cursorUpdateRoute = activitiesProcedure
     });
   });
 
-// --- Subscriptions ---
-// Global publish/subscribe pairs: the board is server-wide, so every
-// connected client listens regardless of channel.
-
-const onLayerAddRoute = activitiesProcedure.subscription(({ ctx }) => {
-  return ctx.pubsub.subscribe(ServerEvents.WHITEBOARD_LAYER_ADD);
-});
-
-const onLayerUpdateRoute = activitiesProcedure.subscription(({ ctx }) => {
-  return ctx.pubsub.subscribe(ServerEvents.WHITEBOARD_LAYER_UPDATE);
-});
-
-const onLayerDeleteRoute = activitiesProcedure.subscription(({ ctx }) => {
-  return ctx.pubsub.subscribe(ServerEvents.WHITEBOARD_LAYER_DELETE);
-});
-
-const onCursorUpdateRoute = activitiesProcedure.subscription(({ ctx }) => {
-  return ctx.pubsub.subscribe(ServerEvents.WHITEBOARD_CURSOR_UPDATE);
-});
-
-const onClearRoute = activitiesProcedure.subscription(({ ctx }) => {
-  return ctx.pubsub.subscribe(ServerEvents.WHITEBOARD_CLEAR);
-});
-
 export const whiteboardRouter = t.router({
   getState: getStateRoute,
   addLayer: addLayerRoute,
@@ -147,9 +123,23 @@ export const whiteboardRouter = t.router({
   deleteLayer: deleteLayerRoute,
   clear: clearRoute,
   cursorUpdate: cursorUpdateRoute,
-  onLayerAdd: onLayerAddRoute,
-  onLayerUpdate: onLayerUpdateRoute,
-  onLayerDelete: onLayerDeleteRoute,
-  onCursorUpdate: onCursorUpdateRoute,
-  onClear: onClearRoute
+  // the board is server-wide: every connected client listens, regardless
+  // of channel
+  onLayerAdd: eventRoute(
+    ServerEvents.WHITEBOARD_LAYER_ADD,
+    activitiesProcedure
+  ),
+  onLayerUpdate: eventRoute(
+    ServerEvents.WHITEBOARD_LAYER_UPDATE,
+    activitiesProcedure
+  ),
+  onLayerDelete: eventRoute(
+    ServerEvents.WHITEBOARD_LAYER_DELETE,
+    activitiesProcedure
+  ),
+  onCursorUpdate: eventRoute(
+    ServerEvents.WHITEBOARD_CURSOR_UPDATE,
+    activitiesProcedure
+  ),
+  onClear: eventRoute(ServerEvents.WHITEBOARD_CLEAR, activitiesProcedure)
 });
