@@ -69,7 +69,7 @@ const subscribeVoiceProducerEvent = (
   ctx: Context
 ) =>
   observable<TVoiceProducerEvent>((observer) => {
-    const sub = ctx.pubsub.subscribeAcrossChannels(topic).subscribe({
+    const sub = ctx.pubsub.subscribe(topic).subscribe({
       next: (data) => {
         if (data.channelId !== ctx.currentVoiceChannelId) return;
 
