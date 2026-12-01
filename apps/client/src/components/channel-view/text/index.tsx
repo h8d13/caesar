@@ -153,6 +153,10 @@ const TextChannel = memo(({ channelId }: TChannelProps) => {
         [channelId]
     );
 
+    // a signal still waiting when the channel is left would announce
+    // typing in it up to TYPING_MS later
+    useEffect(() => () => sendTypingSignal.cancel(), [sendTypingSignal]);
+
     const onSend = useCallback(
         async (message: string, files: { id: string }[]) => {
             sendTypingSignal.cancel();
