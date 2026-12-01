@@ -1,43 +1,17 @@
-import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
-import type { TJoinedSound } from '@caesar/shared';
+import { onEvent, unsubscribeAll } from '../on-event';
 import { addSound, removeSound, updateSound } from './soundboard-actions';
 
 const subscribeToSounds = () => {
-    const trpc = getTRPCClient();
+    const { sounds } = getTRPCClient();
 
-    const onSoundCreateSub = trpc.sounds.onCreate.subscribe(undefined, {
-        onData: (sound: TJoinedSound) => {
-            logDebug('[EVENTS] sounds.onCreate', { sound });
-            addSound(sound);
-        },
-        onError: (err) =>
-            console.error('onSoundCreate subscription error:', err)
-    });
-
-    const onSoundDeleteSub = trpc.sounds.onDelete.subscribe(undefined, {
-        onData: (soundId: number) => {
-            logDebug('[EVENTS] sounds.onDelete', { soundId });
-            removeSound(soundId);
-        },
-        onError: (err) =>
-            console.error('onSoundDelete subscription error:', err)
-    });
-
-    const onSoundUpdateSub = trpc.sounds.onUpdate.subscribe(undefined, {
-        onData: (sound: TJoinedSound) => {
-            logDebug('[EVENTS] sounds.onUpdate', { sound });
-            updateSound(sound.id, sound);
-        },
-        onError: (err) =>
-            console.error('onSoundUpdate subscription error:', err)
-    });
-
-    return () => {
-        onSoundCreateSub.unsubscribe();
-        onSoundDeleteSub.unsubscribe();
-        onSoundUpdateSub.unsubscribe();
-    };
+    return unsubscribeAll(
+        onEvent('sounds.onCreate', sounds.onCreate, addSound),
+        onEvent('sounds.onDelete', sounds.onDelete, removeSound),
+        onEvent('sounds.onUpdate', sounds.onUpdate, (sound) =>
+            updateSound(sound.id, sound)
+        )
+    );
 };
 
 export { subscribeToSounds };

@@ -1,6 +1,6 @@
 import { store } from '@/features/store';
-import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
+import { onEvent, unsubscribeAll } from '../on-event';
 import { leaveVoice } from '../voice/actions';
 import {
     addChannel,
@@ -13,94 +13,39 @@ import {
 import { currentVoiceChannelIdSelector } from './selectors';
 
 const subscribeToChannels = () => {
-    const trpc = getTRPCClient();
+    const { channels } = getTRPCClient();
 
-    const onChannelCreateSub = trpc.channels.onCreate.subscribe(undefined, {
-        onData: (channel) => {
-            logDebug('[EVENTS] channels.onCreate', { channel });
-            addChannel(channel);
-        },
-        onError: (err) =>
-            console.error('onChannelCreate subscription error:', err)
-    });
-
-    const onChannelDeleteSub = trpc.channels.onDelete.subscribe(undefined, {
-        onData: (channelId) => {
-            logDebug('[EVENTS] channels.onDelete', { channelId });
-
+    return unsubscribeAll(
+        onEvent('channels.onCreate', channels.onCreate, addChannel),
+        onEvent('channels.onDelete', channels.onDelete, (channelId) => {
             if (currentVoiceChannelIdSelector(store.getState()) === channelId) {
                 void leaveVoice({ reason: 'channel_deleted' });
             }
 
             removeChannel(channelId);
-        },
-        onError: (err) =>
-            console.error('onChannelDelete subscription error:', err)
-    });
-
-    const onChannelUpdateSub = trpc.channels.onUpdate.subscribe(undefined, {
-        onData: (channel) => {
-            logDebug('[EVENTS] channels.onUpdate', { channel });
-            updateChannel(channel.id, channel);
-        },
-        onError: (err) =>
-            console.error('onChannelUpdate subscription error:', err)
-    });
-
-    const onChannelPermissionsUpdateSub =
-        trpc.channels.onPermissionsUpdate.subscribe(undefined, {
-            onData: (data) => {
-                logDebug('[EVENTS] channels.onPermissionsUpdate', { data });
-                setChannelPermissions(data);
-            },
-            onError: (err) =>
-                console.error(
-                    'onChannelPermissionsUpdate subscription error:',
-                    err
-                )
-        });
-
-    const onChannelReadStatesUpdateSub =
-        trpc.channels.onReadStateUpdate.subscribe(undefined, {
-            onData: (data) => {
-                logDebug('[EVENTS] channels.onReadStateUpdate', { data });
-                setChannelReadState(data.channelId, data);
-            },
-            onError: (err) =>
-                console.error(
-                    'onChannelReadStatesUpdate subscription error:',
-                    err
-                )
-        });
-
-    const onChannelReadStatesDeltaSub =
-        trpc.channels.onReadStateDelta.subscribe(undefined, {
-            onData: (data) => {
-                logDebug('[EVENTS] channels.onReadStateDelta', { data });
-                setChannelReadState(data.channelId, data);
-            },
-            onError: (err) =>
-                console.error(
-                    'onChannelReadStatesDelta subscription error:',
-                    err
-                )
-        });
-
-    const onChannelMentionSub = trpc.channels.onMention.subscribe(undefined, {
-        onData: (data) => addChannelUnreadMention(data.channelId),
-        onError: (err) =>
-            console.error('onChannelMention subscription error:', err)
-    });
-
-    return () => {
-        onChannelCreateSub.unsubscribe();
-        onChannelDeleteSub.unsubscribe();
-        onChannelUpdateSub.unsubscribe();
-        onChannelPermissionsUpdateSub.unsubscribe();
-        onChannelReadStatesUpdateSub.unsubscribe();
-        onChannelReadStatesDeltaSub.unsubscribe();
-        onChannelMentionSub.unsubscribe();
-    };
+        }),
+        onEvent('channels.onUpdate', channels.onUpdate, (channel) =>
+            updateChannel(channel.id, channel)
+        ),
+        onEvent(
+            'channels.onPermissionsUpdate',
+            channels.onPermissionsUpdate,
+            setChannelPermissions
+        ),
+        onEvent(
+            'channels.onReadStateUpdate',
+            channels.onReadStateUpdate,
+            (data) => setChannelReadState(data.channelId, data)
+        ),
+        onEvent(
+            'channels.onReadStateDelta',
+            channels.onReadStateDelta,
+            (data) => setChannelReadState(data.channelId, data)
+        ),
+        onEvent('channels.onMention', channels.onMention, (data) =>
+            addChannelUnreadMention(data.channelId)
+        )
+    );
 };
 
 export { subscribeToChannels };
