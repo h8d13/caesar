@@ -17,17 +17,37 @@ const subscribeNicknames = (listener: () => void) => {
     };
 };
 
-const writeNicknameMap = (map: NicknameMap) => {
-    setLocalStorageItemAsJSON(LocalStorageKey.NICKNAMES, map);
+// Parsed once, not on every read: a name is resolved per user on each
+// member list sort and for every rendered username.
+let cached: NicknameMap | undefined;
+
+const notify = () => {
     for (const listener of listeners) listener();
 };
 
-const getNicknameMap = (): NicknameMap => {
-    return getLocalStorageItemAsJSON<NicknameMap>(
+const writeNicknameMap = (map: NicknameMap) => {
+    cached = map;
+    setLocalStorageItemAsJSON(LocalStorageKey.NICKNAMES, map);
+    notify();
+};
+
+const getNicknameMap = (): NicknameMap =>
+    (cached ??= getLocalStorageItemAsJSON<NicknameMap>(
         LocalStorageKey.NICKNAMES,
         {}
-    )!;
-};
+    )!);
+
+// another tab wrote (or cleared) the nicknames: read them again
+if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (event) => {
+        if (event.key !== null && event.key !== LocalStorageKey.NICKNAMES) {
+            return;
+        }
+
+        cached = undefined;
+        notify();
+    });
+}
 
 const getNickname = (userId: number): string | null => {
     const map = getNicknameMap();

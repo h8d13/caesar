@@ -1,6 +1,6 @@
 import { createTempRoom } from '@/features/server/temp-rooms/actions';
 import { copyTempRoomLink } from '@/features/server/temp-rooms/link';
-import { useOwnPublicUser } from '@/features/server/users/hooks';
+import { useOwnUser } from '@/features/server/users/hooks';
 import { useForm } from '@/hooks/use-form';
 import { useLatestCallback } from '@/hooks/use-latest-callback';
 import { TEMP_ROOM_NAME_MAX_LENGTH } from '@caesar/shared';
@@ -16,7 +16,7 @@ type TCreateTempRoomFormProps = {
 // Form state lives here, inside the shell: typing re-renders this body
 // only, not the dialog layers above it.
 const CreateTempRoomForm = memo(({ close }: TCreateTempRoomFormProps) => {
-    const ownUser = useOwnPublicUser();
+    const ownUser = useOwnUser();
     const { r, values, onChange } = useForm({
         name: '',
         guestsAllowed: true

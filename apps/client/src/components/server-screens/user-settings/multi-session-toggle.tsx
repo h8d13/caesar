@@ -3,7 +3,7 @@ import {
     setAllowMultipleSessions,
     signOutOtherSessions
 } from '@/features/server/users/actions';
-import { useOwnPublicUser } from '@/features/server/users/hooks';
+import { useOwnUser } from '@/features/server/users/hooks';
 import {
     Button,
     Card,
@@ -17,7 +17,7 @@ import { memo, useCallback } from 'react';
 import { toast } from 'sonner';
 
 const MultiSessionToggle = memo(() => {
-    const ownPublicUser = useOwnPublicUser();
+    const ownPublicUser = useOwnUser();
     const enabled = ownPublicUser?.allowMultipleSessions ?? false;
 
     const onToggle = useCallback(async () => {
