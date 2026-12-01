@@ -9,6 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
+import { TEXT_CHANNEL } from './cast.mjs';
 
 const run = promisify(execFile);
 
@@ -250,6 +251,84 @@ export const quickSignUp = async (page, identity, invite) => {
     // which the bootstrap account does not have
     await page.keyboard.press('Enter');
     await waitForApp(page);
+};
+
+// Both servers start with the container: resolves once they answer.
+export const waitForServer = async () => {
+    for (let i = 0; i < 240; i++) {
+        const ok = await fetch(`${BASE_URL}/info`)
+            .then((response) => response.ok)
+            .catch(() => false);
+
+        if (ok) return;
+        await sleep(500);
+    }
+
+    throw new Error('The dev server did not come up within 2 minutes');
+};
+
+// The first account of an empty server, made its owner.
+export const signUpOwner = async (page, identity) => {
+    // The first load makes vite optimize dependencies and reload the page;
+    // let that settle before touching the form.
+    await page.goto(BASE_URL);
+    await testId(page, 'connect-button').waitFor();
+    await sleep(1500);
+
+    await quickSignUp(page, identity);
+    // the token the dev server prints on first start (db/seed.ts)
+    await page.evaluate(() => window.useToken('dev'));
+    await page.getByRole('button', { name: 'Server settings' }).waitFor();
+};
+
+// Creates an invite in the server settings and returns its code.
+export const createInvite = async (page) => {
+    await page.getByRole('button', { name: 'Server settings' }).click();
+    await page.getByRole('tab', { name: 'Invites' }).click();
+    await activePanel(page).getByRole('button', { name: 'Create Invite' }).click();
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Create Invite' })
+        .click();
+
+    const code = (
+        await activePanel(page).locator('code').first().textContent()
+    ).trim();
+
+    await page.keyboard.press('Escape');
+
+    return code;
+};
+
+export const createTextChannel = async (page, name) => {
+    await page.getByRole('button', { name: 'Create channel' }).first().click();
+
+    const dialog = page.getByRole('dialog');
+
+    await dialog.getByRole('textbox', { name: 'Channel name' }).fill(name);
+    await dialog.getByRole('button', { name: 'Create channel' }).click();
+    await page.getByRole('button', { name }).first().waitFor();
+};
+
+export const openChannel = (page, name) =>
+    page.getByRole('button', { name }).first().click({ force: true });
+
+export const sendMessage = async (page, text, channel = TEXT_CHANNEL) => {
+    await openChannel(page, channel);
+
+    const editor = page.locator('main [contenteditable=true]');
+
+    await editor.click();
+    await editor.pressSequentially(text);
+    await page.keyboard.press('Control+Enter');
+    // delivered, not merely typed: the text also sits in the editor until
+    // the message is sent
+    await page
+        .locator('main')
+        .getByText(text)
+        .and(page.locator(':not([contenteditable] *)'))
+        .first()
+        .waitFor();
 };
 
 // Waits until the server view is up (the sidebar's own controls rendered).
