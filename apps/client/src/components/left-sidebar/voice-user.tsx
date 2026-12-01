@@ -26,8 +26,36 @@ type TVoiceUserProps = {
     channelId: number;
 };
 
+type TSpeakingAvatarProps = {
+    userId: number;
+    micMuted: boolean;
+};
+
+// The speaking level changes several times a second while someone talks.
+// It is read here, in a leaf: a change re-renders this avatar, not the row
+// and the context menu, tooltip and popover wrapped around it.
+const SpeakingAvatar = memo(({ userId, micMuted }: TSpeakingAvatarProps) => {
+    const speakingIntensity = useSpeakingIntensity(userId);
+    const speakingClass =
+        !micMuted && speakingIntensity > 0
+            ? speakingIntensity === 1
+                ? 'speaking-effect-low'
+                : speakingIntensity === 2
+                  ? 'speaking-effect-medium'
+                  : 'speaking-effect-high'
+            : '';
+
+    return (
+        <UserAvatar
+            userId={userId}
+            className={cn('h-5 w-5 rounded-full', speakingClass)}
+            showUserPopover={false}
+            showStatusBadge={false}
+        />
+    );
+});
+
 const VoiceUser = memo(({ user, channelId }: TVoiceUserProps) => {
-    const speakingIntensity = useSpeakingIntensity(user.id);
     const nameColor = useUserNameColor(user.id);
     const can = useCan();
     const canMove = can(Permission.MOVE_MEMBERS);
@@ -48,15 +76,6 @@ const VoiceUser = memo(({ user, channelId }: TVoiceUserProps) => {
           ? StreamKind.VIDEO
           : undefined;
 
-    const speakingClass =
-        !user.state.micMuted && speakingIntensity > 0
-            ? speakingIntensity === 1
-                ? 'speaking-effect-low'
-                : speakingIntensity === 2
-                  ? 'speaking-effect-medium'
-                  : 'speaking-effect-high'
-            : '';
-
     return (
         <VoiceUserContextMenu user={user}>
             {/* Root above the popover so one row is both triggers: the
@@ -73,14 +92,9 @@ const VoiceUser = memo(({ user, channelId }: TVoiceUserProps) => {
                                 isDragging && 'opacity-50'
                             )}
                         >
-                            <UserAvatar
+                            <SpeakingAvatar
                                 userId={user.id}
-                                className={cn(
-                                    'h-5 w-5 rounded-full',
-                                    speakingClass
-                                )}
-                                showUserPopover={false}
-                                showStatusBadge={false}
+                                micMuted={user.state.micMuted}
                             />
 
                             <span
