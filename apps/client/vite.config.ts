@@ -37,7 +37,9 @@ export default defineConfig(({ command }) => ({
             '/session': 'http://localhost:4991',
             '/e2ee': 'http://localhost:4991',
             '/upload': 'http://localhost:4991',
-            '/public': 'http://localhost:4991'
+            '/public': 'http://localhost:4991',
+            // off-site images and link preview pictures (helpers/media-url)
+            '/proxy': 'http://localhost:4991'
         }
     },
     assetsInclude: ['**/*.wasm'],
