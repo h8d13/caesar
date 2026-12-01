@@ -257,10 +257,28 @@ const getReaction = async (
     )
     .get();
 
+// Newest by id, not createdAt: the unread count compares ids, so a
+// same-millisecond tie resolved the other way would leave the newest
+// message counted as unread. Read off messages_channel_idx alone.
+const newestMessageIdQuery = prepared(() =>
+  db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(eq(messages.channelId, sql.placeholder('channelId')))
+    .orderBy(desc(messages.id))
+    .limit(1)
+);
+
+const getNewestMessageId = async (
+  channelId: number
+): Promise<number | undefined> =>
+  (await newestMessageIdQuery().get({ channelId }))?.id;
+
 export {
   getJoinedMessages,
   getMessage,
   getMessageByFileId,
+  getNewestMessageId,
   getNonDirectMessagesFromUserId,
   getReaction
 };
