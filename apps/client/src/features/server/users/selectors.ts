@@ -1,7 +1,11 @@
 import type { IRootState } from '@/features/store';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
-import { type TJoinedPublicUser, UserStatus } from '@caesar/shared';
-import { createSelector } from '@reduxjs/toolkit';
+import {
+    type TJoinedPublicUser,
+    type TTempRoomParticipant,
+    UserStatus
+} from '@caesar/shared';
+import { createSelector, weakMapMemoize } from '@reduxjs/toolkit';
 
 const STATUS_ORDER: Record<string, number> = {
     online: 0,
@@ -66,6 +70,29 @@ export const ownUserSelector = (state: IRootState) => {
         : usersByIdSelector(state).get(ownUserId);
 };
 
+// One user object per participant, held as long as the participant is: the
+// list below is rebuilt on every change to any user, and a guest must not
+// come out of it as a new object each time (see toVoiceUser).
+const toGuestUser = weakMapMemoize(
+    ({ id, name }: TTempRoomParticipant): TJoinedPublicUser => ({
+        id,
+        name,
+        bannerColor: null,
+        bio: null,
+        birthday: null,
+        avatar: null,
+        avatarId: null,
+        banner: null,
+        bannerId: null,
+        banned: false,
+        socialCredit: 0,
+        activeStatusCount: 0,
+        createdAt: 0,
+        roleIds: [],
+        status: UserStatus.ONLINE
+    })
+);
+
 // Temp room participants the store has no user for, as users: every guest
 // on a member's client, everyone on a guest's (which has no users at all).
 // Only what a voice card shows is real (id, name). They never join
@@ -78,23 +105,7 @@ export const tempRoomUsersSelector = createSelector(
     (participants, usersById): TJoinedPublicUser[] =>
         participants
             .filter(({ id }) => !usersById.has(id))
-            .map(({ id, name }) => ({
-                id,
-                name,
-                bannerColor: null,
-                bio: null,
-                birthday: null,
-                avatar: null,
-                avatarId: null,
-                banner: null,
-                bannerId: null,
-                banned: false,
-                socialCredit: 0,
-                activeStatusCount: 0,
-                createdAt: 0,
-                roleIds: [],
-                status: UserStatus.ONLINE
-            }))
+            .map((participant) => toGuestUser(participant))
 );
 
 export const userByIdSelector = (state: IRootState, userId: number) =>
