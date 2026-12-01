@@ -25,7 +25,10 @@
 //
 // API (window.__rr): reset(), mark(label) starts a named scenario,
 // async report({ top = 25, scenario }) -> text, cut roots by wasted count,
+// table({ top = 16, scenario }) -> text, every component by render count,
 // totals() -> per scenario `redundant/renders redundantMs/ms`.
+//
+// measure.sh next to this file drives it headless, against the dev build.
 // Pasting again swaps the implementation in place (single hook wrapper).
 (() => {
 	const hook = window.__REACT_DEVTOOLS_GLOBAL_HOOK__;
@@ -44,7 +47,7 @@
 
 	let scenario = 'default';
 	let commits = 0;
-	// scenario -> type -> { renders, redundant, causes: Map }
+	// scenario -> type -> { renders, redundant, causes: Map, all: Map }
 	let stats = new Map();
 	// scenario -> cut root type -> { cuts, wasted, parents: Map }
 	let cuts = new Map();
@@ -141,7 +144,9 @@
 		redundant: 0,
 		ms: 0,
 		redundantMs: 0,
-		causes: new Map()
+		// causes of redundant renders only; `all` counts every render's
+		causes: new Map(),
+		all: new Map()
 	});
 	const newCut = () => ({ cuts: 0, wasted: 0, ms: 0, parents: new Map() });
 	const selfMs = (fiber) => fiber.selfBaseDuration ?? 0;
@@ -165,16 +170,19 @@
 
 		s.renders++;
 		s.ms += selfMs(next);
-		if (!redundant) return false;
-
-		s.redundant++;
-		s.redundantMs += selfMs(next);
+		if (redundant) {
+			s.redundant++;
+			s.redundantMs += selfMs(next);
+		}
 		if (causes.length === 0) causes.push(['cascade', '']);
 		for (const [kind, what] of causes) {
-			bump(s.causes, what ? `${kind} ${what}` : kind);
+			const cause = what ? `${kind} ${what}` : kind;
+
+			bump(s.all, cause);
+			if (redundant) bump(s.causes, cause);
 		}
 
-		return true;
+		return redundant;
 	};
 
 	// parent = nearest ancestor that rendered in this commit
@@ -427,8 +435,39 @@
 		return out;
 	};
 
+	// Dev builds keep component names; an anonymous one (memo(() => ...))
+	// is shown by the start of its source, which names its props.
+	const label = (type) => type.displayName || type.name
+		|| `anon:${String(type).replace(/\s+/g, ' ').slice(0, 110)}`;
+
+	// Every component that rendered, by render count: what re-renders at
+	// all, redundant or not, and why. Complements report(), which only
+	// lists redundant renders by cut root.
+	const table = ({ top = 16, scenario: only } = {}) => {
+		const lines = [];
+
+		for (const [name, byType] of stats) {
+			if (only && name !== only) continue;
+
+			lines.push(`## ${name}`);
+			for (const [type, s] of [...byType]
+				.sort((a, b) => b[1].renders - a[1].renders)
+				.slice(0, top)) {
+				lines.push([
+					`${s.renders} renders (${s.redundant} redundant)`
+						+ ` ${s.ms.toFixed(1)}ms`,
+					label(type),
+					`[${topKeys(s.all, 4)}]`
+				].join(' | '));
+			}
+		}
+
+		return lines.join('\n');
+	};
+
 	window.__rr = {
 		scan,
+		table,
 		reset() {
 			stats = new Map();
 			cuts = new Map();

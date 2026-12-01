@@ -7,36 +7,24 @@ import {
     MEMBERS,
     NEWCOMER,
     OWNER,
-    SECOND_VOICE_CHANNEL,
-    TEXT_CHANNEL
+    SECOND_VOICE_CHANNEL
 } from './cast.mjs';
 import {
     activePanel,
     avatarOf,
-    BASE_URL,
+    createInvite,
     DEBUG,
     iconButton,
     makeAvatars,
     openSession,
     OUT_DIR,
     quickSignUp,
-    sleep
+    sendMessage,
+    signUpOwner,
+    waitForServer
 } from './lib.mjs';
 
 const SCENARIOS = ['signup', 'settings', 'features', 'plot', 'roulette'];
-
-const waitForServer = async () => {
-    for (let i = 0; i < 120; i++) {
-        const ok = await fetch(`${BASE_URL}/info`)
-            .then((response) => response.ok)
-            .catch(() => false);
-
-        if (ok) return;
-        await sleep(500);
-    }
-
-    throw new Error('The dev server did not come up within 60s');
-};
 
 const setAvatar = async (page, identity) => {
     await page.getByRole('button', { name: 'User settings' }).click();
@@ -56,59 +44,22 @@ const setAvatar = async (page, identity) => {
     await page.keyboard.press('Escape');
 };
 
-const sendMessage = async (page, text) => {
-    await page.getByRole('button', { name: TEXT_CHANNEL }).click({ force: true });
-
-    const editor = page.locator('main [contenteditable=true]');
-
-    await editor.click();
-    await editor.pressSequentially(text);
-    await page.keyboard.press('Control+Enter');
-    // delivered, not merely typed: the text also sits in the editor until
-    // the message is sent
-    await page
-        .locator('main')
-        .getByText(text)
-        .and(page.locator(':not([contenteditable] *)'))
-        .waitFor();
-};
-
 // Everything the scenarios assume is already there: an owner, two members
 // with avatars, a second voice channel and a little chat history.
 const setup = async () => {
     const owner = await openSession();
-
-    // The first load makes vite optimize dependencies and reload the page;
-    // let that settle before touching the form.
-    await owner.page.goto(BASE_URL);
-    await owner.page.getByTestId('connect-button').waitFor();
-    await sleep(1500);
-
-    await quickSignUp(owner.page, OWNER.identity);
-    // the token the dev server prints on first start (db/seed.ts)
-    await owner.page.evaluate(() => window.useToken('dev'));
-    await owner.page.getByRole('button', { name: 'Server settings' }).waitFor();
-
     const page = owner.page;
+
+    await signUpOwner(page, OWNER.identity);
 
     await page.getByRole('button', { name: 'Server settings' }).click();
     await page
         .getByRole('textbox', { name: 'Enter server description' })
         .fill('Voice, video and text. Self-hosted, invite only.');
     await activePanel(page).getByRole('button', { name: 'Save Changes' }).click();
-
-    await page.getByRole('tab', { name: 'Invites' }).click();
-    await activePanel(page).getByRole('button', { name: 'Create Invite' }).click();
-    await page
-        .getByRole('dialog')
-        .getByRole('button', { name: 'Create Invite' })
-        .click();
-
-    const invite = (
-        await activePanel(page).locator('code').first().textContent()
-    ).trim();
-
     await page.keyboard.press('Escape');
+
+    const invite = await createInvite(page);
 
     await page.getByRole('button', { name: 'Create channel' }).nth(1).click();
 

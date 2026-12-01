@@ -1,11 +1,13 @@
 #!/bin/sh
-# Entrypoint of the previews container (Dockerfile.previews, started by
-# record.sh). Boots the dev stack against a throwaway data dir, then hands
-# over to run.mjs, which drives the browser and writes the GIFs.
+# Entrypoint of the previews container (Dockerfile.previews, started through
+# container.sh). Boots the dev stack against a throwaway data dir, then
+# hands over to the script that drives the browser: run.mjs, which writes
+# the GIFs, unless PREVIEWS_MAIN names another (../rerender/measure.sh).
 set -e
 cd /app
 
-pnpm install --frozen-lockfile --config.confirmModulesPurge=false
+# stderr: stdout is the driving script's
+pnpm install --frozen-lockfile --config.confirmModulesPurge=false >&2
 
 # data/ is a tmpfs here (record.sh): every run starts from an empty server.
 # The scenarios sign in many times a minute, far past the default limits.
@@ -26,7 +28,7 @@ cleanup() {
 trap cleanup INT TERM EXIT
 
 status=0
-node /opt/previews/src/run.mjs "$@" || status=$?
+node "${PREVIEWS_MAIN:-/opt/previews/src/run.mjs}" "$@" || status=$?
 
 if [ "$status" -ne 0 ]; then
 	echo "--- server log (tail) ---"
