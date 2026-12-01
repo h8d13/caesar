@@ -184,8 +184,6 @@ export const useAdminCategoryGeneral = (categoryId: number) => {
 };
 
 export const useAdminEmojis = () => {
-    const [errors, setErrors] = useState<TTrpcErrors>({});
-
     const {
         data: emojis = [],
         isPending: loading,
@@ -195,22 +193,14 @@ export const useAdminEmojis = () => {
         queryFn: () => getTRPCClient().emojis.getAll.query()
     });
 
-    const onChange = useCallback(() => {
-        setErrors({});
-    }, []);
-
     return {
         emojis,
         refetch: toVoid(refetch),
-        loading,
-        errors,
-        onChange
+        loading
     };
 };
 
 export const useAdminSounds = () => {
-    const [errors, setErrors] = useState<TTrpcErrors>({});
-
     const {
         data: sounds = [],
         isPending: loading,
@@ -220,22 +210,14 @@ export const useAdminSounds = () => {
         queryFn: () => getTRPCClient().sounds.getAll.query()
     });
 
-    const onChange = useCallback(() => {
-        setErrors({});
-    }, []);
-
     return {
         sounds,
         refetch: toVoid(refetch),
-        loading,
-        errors,
-        onChange
+        loading
     };
 };
 
 export const useAdminRoles = () => {
-    const [errors, setErrors] = useState<TTrpcErrors>({});
-
     const {
         data: roles = [],
         isPending: loading,
@@ -245,16 +227,10 @@ export const useAdminRoles = () => {
         queryFn: () => getTRPCClient().roles.getAll.query()
     });
 
-    const onChange = useCallback(() => {
-        setErrors({});
-    }, []);
-
     return {
         roles,
         refetch: toVoid(refetch),
-        loading,
-        errors,
-        onChange
+        loading
     };
 };
 
