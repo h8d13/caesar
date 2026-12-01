@@ -26,6 +26,7 @@ const rateLimiterDefaults = {
   markAsRead: { maxRequests: 60, windowMs: 10_000 },
   toggleMessageReaction: { maxRequests: 60, windowMs: 10_000 },
   addEmoji: { maxRequests: 10, windowMs: 60_000 },
+  addSound: { maxRequests: 10, windowMs: 60_000 },
   openDirectMessage: { maxRequests: 10, windowMs: 60_000 },
   handshake: { maxRequests: 10, windowMs: 60_000 },
   publicFile: { maxRequests: 120, windowMs: 60_000 },
