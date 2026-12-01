@@ -1,16 +1,18 @@
-import { ServerEvents, type TMessage } from '@caesar/shared';
-import { channelReadStates, messages, users } from '@caesar/shared/db/schema';
+import { ChannelType, ServerEvents } from '@caesar/shared';
+import { users } from '@caesar/shared/db/schema';
 import { config } from '@server/config';
 import { db } from '@server/db';
-import {
-  getDirectMessageChannelParticipantIds,
-  isDirectMessageChannel
-} from '@server/db/queries/dms';
+import { markChannelRead } from '@server/db/mutations/channels';
+import { getDirectMessageChannelParticipantIds } from '@server/db/queries/dms';
+import { getNewestMessageId } from '@server/db/queries/messages';
 import { assertChannelAccess } from '@server/helpers/assert-channel-access';
 import { protectedProcedure, rateLimitedProcedure } from '@server/utils/trpc';
-import { and, desc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+// Every client viewing a channel calls this for each message that arrives
+// in it, so it is kept to three statements outside DMs: the access check,
+// the newest message id and the upsert.
 const markAsReadRoute = rateLimitedProcedure(protectedProcedure, {
   maxRequests: config.rateLimiters.markAsRead.maxRequests,
   windowMs: config.rateLimiters.markAsRead.windowMs,
@@ -22,61 +24,18 @@ const markAsReadRoute = rateLimitedProcedure(protectedProcedure, {
     })
   )
   .mutation(async ({ ctx, input }) => {
-    await assertChannelAccess(ctx, input.channelId);
-
     const { channelId } = input;
+    const channel = await assertChannelAccess(ctx, channelId);
+    const newestId = await getNewestMessageId(channelId);
 
-    // get the newest message in the channel. ordered by id, not createdAt: the unread count compares ids, so a
-    // same-millisecond tie resolved the other way would leave the newest
-    // message counted as unread.
-    const newestMessage: TMessage | undefined = await db
-      .select()
-      .from(messages)
-      .where(eq(messages.channelId, channelId))
-      .orderBy(desc(messages.id))
-      .limit(1)
-      .get();
-
-    if (!newestMessage) {
+    if (!newestId) {
       return;
     }
 
-    const newestId = newestMessage.id;
+    const readAt = await markChannelRead(ctx.userId, channelId, newestId);
 
-    const existingState = await db
-      .select()
-      .from(channelReadStates)
-      .where(
-        and(
-          eq(channelReadStates.channelId, channelId),
-          eq(channelReadStates.userId, ctx.userId)
-        )
-      )
-      .get();
-
-    const readAt = Date.now();
-
-    if (existingState) {
-      await db
-        .update(channelReadStates)
-        .set({
-          lastReadMessageId: newestId,
-          lastReadAt: readAt
-        })
-        .where(
-          and(
-            eq(channelReadStates.channelId, channelId),
-            eq(channelReadStates.userId, ctx.userId)
-          )
-        );
-    } else {
-      await db.insert(channelReadStates).values({
-        channelId,
-        userId: ctx.userId,
-        lastReadMessageId: newestId,
-        lastReadAt: readAt
-      });
-    }
+    // read receipts only exist in DMs
+    if (channel?.type !== ChannelType.DM) return;
 
     // DM read receipts: opt-in. when on, push a DM_READ event to the
     // other participant so their UI can mark sent messages as read.
@@ -94,23 +53,18 @@ const markAsReadRoute = rateLimitedProcedure(protectedProcedure, {
       .where(eq(users.id, ctx.userId))
       .get();
 
-    if (flags?.sendDmReadReceipts && !flags.appearOffline) {
-      const isDm = await isDirectMessageChannel(channelId);
+    if (!flags?.sendDmReadReceipts || flags.appearOffline) return;
 
-      if (isDm) {
-        const participants =
-          await getDirectMessageChannelParticipantIds(channelId);
-        const others = participants.filter((id) => id !== ctx.userId);
+    const participants = await getDirectMessageChannelParticipantIds(channelId);
+    const others = participants.filter((id) => id !== ctx.userId);
 
-        if (others.length > 0) {
-          ctx.pubsub.publishFor(others, ServerEvents.DM_READ, {
-            channelId,
-            readerId: ctx.userId,
-            lastReadMessageId: newestId,
-            readAt
-          });
-        }
-      }
+    if (others.length > 0) {
+      ctx.pubsub.publishFor(others, ServerEvents.DM_READ, {
+        channelId,
+        readerId: ctx.userId,
+        lastReadMessageId: newestId,
+        readAt
+      });
     }
   });
 

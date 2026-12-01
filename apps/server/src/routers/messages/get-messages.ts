@@ -4,16 +4,20 @@ import {
   type TChannelAccess,
   type TJoinedMessage
 } from '@caesar/shared';
-import { channelReadStates, messages } from '@caesar/shared/db/schema';
+import { messages } from '@caesar/shared/db/schema';
 import { config } from '@server/config';
 import { db } from '@server/db';
+import { markChannelRead } from '@server/db/mutations/channels';
 import { getUnreadCounts } from '@server/db/queries/channels';
-import { getJoinedMessages } from '@server/db/queries/messages';
+import {
+  getJoinedMessages,
+  getNewestMessageId
+} from '@server/db/queries/messages';
 import { assertChannelAccess } from '@server/helpers/assert-channel-access';
 import { invariant } from '@server/utils/invariant';
 import { pubsub } from '@server/utils/pubsub';
 import { protectedProcedure, rateLimitedProcedure } from '@server/utils/trpc';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 type TPageQuery =
@@ -157,35 +161,11 @@ const getMessagesRoute = rateLimitedProcedure(protectedProcedure, {
     let latestMessageId: number | undefined = rows[0]?.id;
 
     if (newerCursor !== null) {
-      const latestMessage = await db
-        .select({ id: messages.id })
-        .from(messages)
-        .where(eq(messages.channelId, channelId))
-        .orderBy(desc(messages.id))
-        .limit(1)
-        .get();
-
-      latestMessageId = latestMessage?.id;
+      latestMessageId = await getNewestMessageId(channelId);
     }
 
     if (latestMessageId) {
-      const readAt = Date.now();
-
-      await db
-        .insert(channelReadStates)
-        .values({
-          channelId,
-          userId: ctx.userId,
-          lastReadMessageId: latestMessageId,
-          lastReadAt: readAt
-        })
-        .onConflictDoUpdate({
-          target: [channelReadStates.channelId, channelReadStates.userId],
-          set: {
-            lastReadMessageId: latestMessageId,
-            lastReadAt: readAt
-          }
-        });
+      await markChannelRead(ctx.userId, channelId, latestMessageId);
 
       // assertChannelAccess above already cleared the channel
       const updatedReadStates = await getUnreadCounts(ctx.userId, [channelId]);
