@@ -1,11 +1,9 @@
 name: CI
 
+# No push trigger: a push to master is checked by image.yml, which calls this
+# workflow before it builds. With one here as well, every push ran all of
+# this twice.
 on:
-  push:
-    branches: [master]
-    paths-ignore:
-      - '**.md'
-      - 'README.md'
   pull_request:
   workflow_dispatch:
   workflow_call:
