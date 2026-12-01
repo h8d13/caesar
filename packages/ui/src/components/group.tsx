@@ -1,6 +1,6 @@
-import { cn } from '@/lib/utils';
 import { HelpCircle } from 'lucide-react';
 import { memo } from 'react';
+import { cn } from '../lib/utils';
 import { Label } from './label';
 import { Tooltip } from './tooltip';
 
