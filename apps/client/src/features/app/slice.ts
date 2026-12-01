@@ -1,11 +1,9 @@
 import { getLocalStorageItemBool, LocalStorageKey } from '@/helpers/storage';
-import type { TDevices } from '@/types';
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 export interface TAppState {
     appLoading: boolean;
     isAutoConnecting: boolean;
-    devices: TDevices | undefined;
     modViewOpen: boolean;
     modViewUserId: number | undefined;
     dmsOpen: boolean;
@@ -22,7 +20,6 @@ const initialState: TAppState = {
     // AutoLoginController only flips this after the first post-load render,
     // which flashed <Connect /> between the two loading screens
     isAutoConnecting: getLocalStorageItemBool(LocalStorageKey.HAS_SESSION),
-    devices: undefined,
     modViewOpen: false,
     modViewUserId: undefined,
     dmsOpen: false,
@@ -48,9 +45,6 @@ export const appSlice = createSlice({
     reducers: {
         setAppLoading: (state, action: PayloadAction<boolean>) => {
             state.appLoading = action.payload;
-        },
-        setDevices: (state, action: PayloadAction<TDevices>) => {
-            state.devices = action.payload;
         },
         setModViewOpen: (
             state,

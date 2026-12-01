@@ -1,9 +1,6 @@
 import { store } from '@/features/store';
 import { getTRPCClient } from '@/lib/trpc';
-import type {
-    TCoinflipResult,
-    TCoinflipStateUpdate
-} from '@caesar/shared/games/coinflip';
+import type { TCoinflipStateUpdate } from '@caesar/shared/games/coinflip';
 import { coinflipSliceActions } from './slice';
 
 const subscribeToCoinflip = () => {
@@ -16,16 +13,8 @@ const subscribeToCoinflip = () => {
         onError: (err) => console.error('coinflip.onStateUpdate error:', err)
     });
 
-    const resultSub = trpc.coinflip.onResult.subscribe(undefined, {
-        onData: (result: TCoinflipResult) => {
-            store.dispatch(coinflipSliceActions.addResult(result));
-        },
-        onError: (err) => console.error('coinflip.onResult error:', err)
-    });
-
     return () => {
         stateSub.unsubscribe();
-        resultSub.unsubscribe();
     };
 };
 
