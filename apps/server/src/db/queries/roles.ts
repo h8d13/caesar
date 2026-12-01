@@ -105,6 +105,42 @@ const getRoles = async (): Promise<TJoinedRole[]> => {
   return results.map(parseRole);
 };
 
+// What a user may do server-wide: whether they hold the owner role, which
+// grants everything whatever it stores, and the permissions of their roles
+// together. A user with no role (a deleted one) holds none.
+//
+// Read on every ctx.hasPermission, so by nearly every request: only the two
+// columns that decide it. The lookup this replaces returned the role's ten
+// columns once per permission and had each caller derive the same two facts
+// from them.
+type TUserPermissions = { isOwner: boolean; permissions: Set<Permission> };
+
+const userPermissionsQuery = prepared(() =>
+  db
+    .select({
+      roleId: userRoles.roleId,
+      permission: rolePermissions.permission
+    })
+    .from(userRoles)
+    .leftJoin(rolePermissions, eq(userRoles.roleId, rolePermissions.roleId))
+    .where(eq(userRoles.userId, sql.placeholder('userId')))
+);
+
+const getUserPermissions = async (
+  userId: number
+): Promise<TUserPermissions> => {
+  const rows = await userPermissionsQuery().all({ userId });
+  const permissions = new Set<Permission>();
+  let isOwner = false;
+
+  for (const row of rows) {
+    if (row.roleId === OWNER_ROLE_ID) isOwner = true;
+    if (row.permission) permissions.add(row.permission as Permission);
+  }
+
+  return { isOwner, permissions };
+};
+
 const getUserRoleIds = async (userId: number): Promise<number[]> => {
   const userRoleRecords = await userRoleIdsQuery().all({ userId });
 
@@ -167,6 +203,7 @@ export {
   getRole,
   getRoles,
   getUserIdsWithPermission,
+  getUserPermissions,
   getUserRoleIds,
   userRoleIdsSelect
 };

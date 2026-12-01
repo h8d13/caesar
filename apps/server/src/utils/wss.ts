@@ -26,7 +26,7 @@ import {
   NO_PERMISSIONS
 } from '../db/queries/channels';
 import { isUserDmParticipant } from '../db/queries/dms';
-import { getUserRoleIds } from '../db/queries/roles';
+import { getUserPermissions, getUserRoleIds } from '../db/queries/roles';
 import { getUserById, getUserByToken } from '../db/queries/users';
 import { closeSocket } from '../helpers/close-reason';
 import { getWsInfo } from '../helpers/get-ws-info';
@@ -38,7 +38,6 @@ import {
 import { logger } from '../logger';
 import { enqueueActivityLog } from '../queues/activity-log';
 import { appRouter } from '../routers';
-import { getUserRoles } from '../routers/users/get-user-roles';
 import { getTempRoomPermissions, isTempRoomId } from '../runtimes/temp-rooms';
 import { VoiceRuntime } from '../runtimes/voice';
 import { isVoiceSocket, removeFromVoice } from '../runtimes/voice-access';
@@ -180,25 +179,13 @@ const createContext = async ({
   // Roles alone decide: a deleted user has none, so the full user row
   // (avatar/banner and role joins) is not worth loading per check.
   const hasPermission = async (targetPermission: Permission | Permission[]) => {
-    const roles = await getUserRoles(decodedUser.id);
+    const { isOwner, permissions } = await getUserPermissions(decodedUser.id);
 
-    const hasOwnerRole = roles.some((r) => r.id === OWNER_ROLE_ID);
+    if (isOwner) return true; // owner always has all permissions
 
-    if (hasOwnerRole) return true; // owner always has all permissions
-
-    const permissionsSet = new Set<Permission>();
-
-    for (const role of roles) {
-      for (const permission of role.permissions) {
-        permissionsSet.add(permission);
-      }
-    }
-
-    if (Array.isArray(targetPermission)) {
-      return targetPermission.every((p) => permissionsSet.has(p));
-    }
-
-    return permissionsSet.has(targetPermission);
+    return Array.isArray(targetPermission)
+      ? targetPermission.every((permission) => permissions.has(permission))
+      : permissions.has(targetPermission);
   };
 
   // Every permission the user holds in one channel, from one read of the

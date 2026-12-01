@@ -1,7 +1,6 @@
 import { OWNER_ROLE_ID } from '@caesar/shared';
-import { getUserRoleIds } from '@server/db/queries/roles';
+import { getUserPermissions, getUserRoleIds } from '@server/db/queries/roles';
 import { canGrantPermissions } from '@server/routers/users/assert-can-assign-role';
-import { getUserRoles } from '@server/routers/users/get-user-roles';
 import { invariant } from '@server/utils/invariant';
 
 // Owner protection for every moderation path on a user (ban, kick, delete,
@@ -35,13 +34,10 @@ const assertCanTakeOverUser = async (
   targetUserId: number,
   action: string
 ) => {
-  const targetRoles = await getUserRoles(targetUserId);
+  const target = await getUserPermissions(targetUserId);
   const outranked =
-    targetRoles.some((role) => role.id === OWNER_ROLE_ID) ||
-    !(await canGrantPermissions(
-      actorUserId,
-      targetRoles.flatMap((role) => role.permissions)
-    ));
+    target.isOwner ||
+    !(await canGrantPermissions(actorUserId, [...target.permissions]));
 
   invariant(!outranked, {
     code: 'FORBIDDEN',

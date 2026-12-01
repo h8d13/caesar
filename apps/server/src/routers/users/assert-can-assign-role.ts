@@ -1,7 +1,6 @@
 import { OWNER_ROLE_ID, type Permission } from '@caesar/shared';
-import { getRole } from '@server/db/queries/roles';
+import { getRole, getUserPermissions } from '@server/db/queries/roles';
 import { invariant } from '@server/utils/invariant';
-import { getUserRoles } from './get-user-roles';
 
 // Privilege-escalation guard. MANAGE_USERS / MANAGE_ROLES / MANAGE_INVITES
 // all hand out permissions (assign a role, edit a role, invite into a
@@ -17,19 +16,12 @@ const canGrantPermissions = async (
   actorUserId: number,
   permissions: Permission[]
 ): Promise<boolean> => {
-  const actorRoles = await getUserRoles(actorUserId);
+  const actor = await getUserPermissions(actorUserId);
 
-  if (actorRoles.some((role) => role.id === OWNER_ROLE_ID)) return true;
-
-  const actorPermissions = new Set<Permission>();
-
-  for (const actorRole of actorRoles) {
-    for (const permission of actorRole.permissions) {
-      actorPermissions.add(permission);
-    }
-  }
-
-  return permissions.every((permission) => actorPermissions.has(permission));
+  return (
+    actor.isOwner ||
+    permissions.every((permission) => actor.permissions.has(permission))
+  );
 };
 
 const assertCanGrantPermissions = async (
