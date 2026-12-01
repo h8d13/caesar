@@ -44,7 +44,7 @@ createRoot(document.getElementById('root')!).render(
                         without hitting a null Redux context. */}
                     <ThemedToaster />
                     <StoreDebug />
-                    {/* Tooltip/TooltipRoot rely on this single provider */}
+                    {/* TooltipRoot relies on this single provider */}
                     <TooltipProvider delayDuration={200}>
                         <DevicesProvider>
                             <DialogsProvider />
