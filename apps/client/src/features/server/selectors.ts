@@ -9,6 +9,7 @@ import {
 } from '@caesar/shared';
 import { createSelector, weakMapMemoize } from '@reduxjs/toolkit';
 import { createCachedSelector } from 're-reselect';
+import { shallowEqual } from 'react-redux';
 import type { IRootState } from '../store';
 import {
     channelByIdSelector,
@@ -47,12 +48,17 @@ export const infoSelector = (state: IRootState) => state.server.info;
 
 export const versionSelector = (state: IRootState) => state.server.version;
 
+// Recomputed whenever the own user object changes (a vote on one of their
+// messages, a bet, a status image) and nearly always to the same roles:
+// handing back the previous array keeps useCan's callback, and with it
+// every message, channel row and permission gate, from re-rendering.
 export const ownUserRolesSelector = createSelector(
     [ownUserSelector, rolesSelector],
     (ownUser, roles) => {
         if (!ownUser?.roleIds) return [];
         return roles.filter((role) => ownUser.roleIds.includes(role.id));
-    }
+    },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } }
 );
 
 export const isOwnUserOwnerSelector = createSelector(
