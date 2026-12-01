@@ -1,8 +1,8 @@
-import { DisconnectCode, OWNER_ROLE_ID, Permission } from '@caesar/shared';
+import { DisconnectCode, Permission } from '@caesar/shared';
+import { getUserPermissions } from '../db/queries/roles';
 import { getUserById } from '../db/queries/users';
 import { closeSocket } from '../helpers/close-reason';
 import { logger } from '../logger';
-import { getUserRoles } from '../routers/users/get-user-roles';
 import {
   deleteTempRoom,
   getAllTempRooms,
@@ -69,13 +69,9 @@ const canStillHostTempRoom = async (creatorId: number) => {
 
   if (!creator || creator.banned) return false;
 
-  const roles = await getUserRoles(creatorId);
+  const { isOwner, permissions } = await getUserPermissions(creatorId);
 
-  return roles.some(
-    (role) =>
-      role.id === OWNER_ROLE_ID ||
-      role.permissions.includes(Permission.CREATE_TEMP_ROOMS)
-  );
+  return isOwner || permissions.has(Permission.CREATE_TEMP_ROOMS);
 };
 
 const sweepTempRooms = async () => {

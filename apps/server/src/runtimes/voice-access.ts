@@ -1,6 +1,5 @@
 import {
   ChannelPermission,
-  OWNER_ROLE_ID,
   Permission,
   ServerEvents,
   StreamKind,
@@ -11,8 +10,8 @@ import {
   getChannelPermissionsForUser
 } from '@server/db/queries/channels';
 import { getDirectMessageChannelParticipantIds } from '@server/db/queries/dms';
+import { getUserPermissions } from '@server/db/queries/roles';
 import { logger } from '@server/logger';
-import { getUserRoles } from '@server/routers/users/get-user-roles';
 import { pubsub } from '@server/utils/pubsub';
 import { forgetTempRoomParticipant } from './temp-rooms';
 import { VoiceRuntime } from './voice';
@@ -41,15 +40,10 @@ const getVoiceAccess = async (
   channelId: number,
   isPrivate: boolean
 ): Promise<TChannelPermissionsMap | 'all' | 'leave'> => {
-  const roles = await getUserRoles(userId);
+  const server = await getUserPermissions(userId);
 
-  if (roles.some((role) => role.id === OWNER_ROLE_ID)) return 'all';
-
-  const hasGlobal = roles.some((role) =>
-    role.permissions.includes(Permission.JOIN_VOICE_CHANNELS)
-  );
-
-  if (!hasGlobal) return 'leave';
+  if (server.isOwner) return 'all';
+  if (!server.permissions.has(Permission.JOIN_VOICE_CHANNELS)) return 'leave';
   if (!isPrivate) return 'all';
 
   const permissions = await getChannelPermissionsForUser(userId, channelId);
