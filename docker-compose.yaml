@@ -5,9 +5,9 @@ name: caesar
 #   docker compose up -d                          (first run / start)
 #   docker compose pull && docker compose up -d --force-recreate   (update;
 #   podman-compose keeps running containers on a re-pulled tag without it)
-# Local builds of the checkout: compose.prod-dev.yaml. Settings: .env and
-# config.ini, see wiki Configuration. Aliases / extra instances:
-# wiki Home#custom-caddyfile.
+# Local builds of the checkout: compose.prod-dev.yaml. Settings: .env
+# (template: env.example) and config.ini, see wiki Configuration. Aliases /
+# extra instances: wiki Home#custom-caddyfile.
 
 services:
   caesar:
