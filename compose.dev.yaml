@@ -4,7 +4,7 @@ name: caesar-dev
 # bind-mounted, edits hot-reload (vite HMR for the client, tsx watch for the
 # server). node_modules live in volumes so no host node/pnpm is involved.
 #   docker compose -f compose.dev.yaml up --build     http://localhost:5173
-#   docker compose -f compose.dev.yaml exec caesar pnpm test   (or magic, lint...)
+#   docker compose -f compose.dev.yaml exec caesar pnpm test   (or magic, knip...)
 # Dev data: apps/server/data (gitignored), owner token useToken("dev").
 
 services:
