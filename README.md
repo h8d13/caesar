@@ -32,7 +32,7 @@
 - https://ui.shadcn.com/
 - https://tailwindcss.com/
 
-## Container img
+## Container image
 
 - https://ghcr.io/h8d13/caesar
 
