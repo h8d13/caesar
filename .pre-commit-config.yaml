@@ -12,4 +12,4 @@ repos:
       exclude: ^.*tsconfig.*\.json$  # tsconfigs allow comments, not strict JSON
     - id: destroyed-symlinks
 
-# `pre-commit clean && pre-commit install`
+# Set up or reset the hooks: `pre-commit clean && pre-commit install`
