@@ -68,6 +68,8 @@ jobs:
         with:
           persist-credentials: false
 
+      # Becomes the server's SERVER_VERSION: the tag on a release build, the
+      # short commit sha on master
       - name: Resolve build version
         id: version
         run: |
