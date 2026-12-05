@@ -16,14 +16,10 @@ import { ThemedToaster } from './components/theme-provider/themed-toaster.tsx';
 import { loadApp } from './features/app/pre-auth-actions.ts';
 import { store } from './features/store.ts';
 import { printConsoleBanner } from './helpers/print-console-banner';
-import {
-    LocalStorageKey,
-    removeLegacySessionTokens
-} from './helpers/storage.ts';
+import { LocalStorageKey } from './helpers/storage.ts';
 import { queryClient } from './lib/query-client.ts';
 import { registerServiceWorker } from './lib/service-worker.ts';
 
-removeLegacySessionTokens();
 printConsoleBanner();
 registerServiceWorker();
 // once per page load, before render: tied to the loading screen it re-ran

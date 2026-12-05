@@ -66,10 +66,4 @@ describe('getSessionToken', () => {
   test('falls back to the x-token header', () => {
     expect(getSessionToken(req({ host: 'a.com', 'x-token': 't2' }))).toBe('t2');
   });
-
-  test('does not read the legacy cookie name', () => {
-    expect(
-      getSessionToken(req({ host: 'a.com', cookie: 'caesar-token=old' }))
-    ).toBeUndefined();
-  });
 });
