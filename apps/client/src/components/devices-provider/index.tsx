@@ -3,7 +3,7 @@ import {
     LocalStorageKey,
     setLocalStorageItemAsJSON
 } from '@/helpers/storage';
-import { NoiseSuppressionMode, type TDeviceSettings } from '@/types';
+import type { TDeviceSettings } from '@/types';
 import { memo, useCallback, useMemo, useState } from 'react';
 import {
     DEFAULT_DEVICE_SETTINGS,
@@ -27,12 +27,9 @@ const resolveInitialDevices = ({
     playbackDevices,
     videoDevices
 }: TAvailableDevices): TDeviceSettings => {
-    const savedSettings = getLocalStorageItemAsJSON<
-        TDeviceSettings & {
-            rnnoiseEnabled?: boolean;
-            dtlnEnabled?: boolean;
-        }
-    >(LocalStorageKey.DEVICES_SETTINGS);
+    const savedSettings = getLocalStorageItemAsJSON<TDeviceSettings>(
+        LocalStorageKey.DEVICES_SETTINGS
+    );
 
     const autoMicrophoneId = defaultDeviceId(inputDevices);
     const autoPlaybackId = defaultDeviceId(playbackDevices);
@@ -47,22 +44,9 @@ const resolveInitialDevices = ({
         };
     }
 
-    const { rnnoiseEnabled, dtlnEnabled, ...rest } = savedSettings;
-
-    // migrate legacy boolean flags to the enum mode. dtln wins if both
-    // were on. explicit rnnoiseEnabled=false => NONE.
-    const migratedMode: NoiseSuppressionMode =
-        savedSettings.noiseSuppressionMode ??
-        (dtlnEnabled
-            ? NoiseSuppressionMode.DTLN
-            : rnnoiseEnabled === false
-              ? NoiseSuppressionMode.NONE
-              : NoiseSuppressionMode.RNNOISE);
-
     return {
         ...DEFAULT_DEVICE_SETTINGS,
-        ...rest,
-        noiseSuppressionMode: migratedMode,
+        ...savedSettings,
         microphoneId: savedSettings.microphoneId ?? autoMicrophoneId,
         playbackId: savedSettings.playbackId ?? autoPlaybackId,
         webcamId: savedSettings.webcamId ?? autoWebcamId
