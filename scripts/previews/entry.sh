@@ -10,8 +10,12 @@ cd /app
 pnpm install --frozen-lockfile --config.confirmModulesPurge=false >&2
 
 # data/ is a tmpfs here (record.sh): every run starts from an empty server.
-# The scenarios sign in many times a minute, far past the default limits.
-cp /opt/previews/src/config.ini apps/server/data/config.ini
+# The scenarios sign several users in and click through the app faster than
+# the default limits allow: raise the ones they hit, for this run only.
+for limiter in login handshake joinServer addInvite joinVoiceChannel \
+	sendAndEditMessage changeAvatar openDirectMessage; do
+	printf '[rateLimiters.%s]\nmaxRequests=1000\n\n' "$limiter"
+done >apps/server/data/config.ini
 
 (cd apps/client && exec ./node_modules/.bin/vp dev --host 127.0.0.1) \
 	>/tmp/client.log 2>&1 &
