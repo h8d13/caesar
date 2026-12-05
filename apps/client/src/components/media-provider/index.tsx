@@ -69,10 +69,15 @@ import { MediaControlProvider } from './media-control-provider';
 import { StreamPreviewUploader } from './stream-preview-uploader';
 
 // Encoding strategy:
-// VP9 / AV1 -> single encoding, L1T3 temporal-only scalability. K-SVC
-// (L3T3_KEY) and full SVC (L3T3) have spotty decoder support across
-// browsers/hardware; temporal-only works everywhere and still gives the
-// SFU layer adaptation for bandwidth. Spatial adaptation is sacrificed.
+// VP9 / AV1 -> single encoding with no scalabilityMode, so the SFU sees a
+// plain ("simple") stream and always forwards it. With temporal layers
+// (L1T3) the consumer is layered, and mediasoup only sends a layered
+// consumer what the viewer's bandwidth estimate covers. That estimate
+// falls to about the audio bitrate while a viewer receives audio only, so
+// a share started mid-call got no layer at all: black until the viewer
+// rejoined (a new transport starts from a high estimate). A simple stream
+// also gets the very first keyframe, where a layered one waits for the
+// next. The cost: no per-viewer frame rate reduction on a slow downlink.
 // VP8 / H264 -> 3-layer spatial simulcast (scaleResolutionDownBy 4/2/1)
 // with L1T3 each. SFU picks the right spatial layer per consumer with
 // no re-encode.
@@ -130,7 +135,6 @@ const buildVideoEncodings = (opts: {
             {
                 scaleResolutionDownBy: 1,
                 maxBitrate: maxBitrateBps,
-                scalabilityMode: 'L1T3',
                 ...(isScreenShare ? { dtx: true } : {})
             }
         ];
