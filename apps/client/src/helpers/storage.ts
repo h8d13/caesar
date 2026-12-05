@@ -83,18 +83,10 @@ const setLocalStorageItem = (key: LocalStorageKey, value: string): void =>
 const removeLocalStorageItem = (key: LocalStorageKey): void =>
     tryStorage(() => localStorage.removeItem(key), undefined);
 
-// pre-HttpOnly builds kept the session JWT in script-readable storage
-const removeLegacySessionTokens = (): void =>
-    tryStorage(() => {
-        localStorage.removeItem('caesar-auto-login-token');
-        sessionStorage.removeItem('caesar-token');
-    }, undefined);
-
 export {
     getLocalStorageItem,
     getLocalStorageItemAsJSON,
     getLocalStorageItemBool,
-    removeLegacySessionTokens,
     removeLocalStorageItem,
     setLocalStorageItem,
     setLocalStorageItemAsJSON,

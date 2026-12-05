@@ -10,11 +10,6 @@ import { decodeJwt, signJwt } from '../utils/jwt-secret';
 const SESSION_COOKIE = 'caesar-session';
 const SESSION_MAX_AGE_S = 604800; // 7 days
 
-// pre-HttpOnly builds set the token on Path=/public; clear it wherever the
-// session cookie is set or cleared so a stale copy can't shadow the new one
-const LEGACY_COOKIE_CLEAR =
-  'caesar-token=; HttpOnly; Secure; SameSite=Strict; Path=/public; Max-Age=0';
-
 const mintSessionToken = async (
   userId: number,
   sessionEpoch: number,
@@ -23,15 +18,11 @@ const mintSessionToken = async (
 
 // remember=false gives a browser-session cookie (gone when the browser
 // closes); the JWT itself still expires after SESSION_MAX_AGE_S
-const sessionCookieHeaders = (token: string, remember: boolean) => [
-  `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/${remember ? `; Max-Age=${SESSION_MAX_AGE_S}` : ''}`,
-  LEGACY_COOKIE_CLEAR
-];
+const sessionCookieHeaders = (token: string, remember: boolean) =>
+  `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/${remember ? `; Max-Age=${SESSION_MAX_AGE_S}` : ''}`;
 
-const clearSessionCookieHeaders = () => [
-  `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`,
-  LEGACY_COOKIE_CLEAR
-];
+const clearSessionCookieHeaders = () =>
+  `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
 
 const getCookie = (req: http.IncomingMessage, name: string) =>
   req.headers.cookie
