@@ -16,7 +16,6 @@ const DEFAULT_DEVICE_SETTINGS: TDeviceSettings = {
     webcamFramerate: 30,
     webcamBitrate: DEFAULT_WEBCAM_BITRATE,
     echoCancellation: true,
-    noiseSuppression: true,
     autoGainControl: true,
     noiseGateEnabled: true,
     noiseGateThresholdDb: MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
