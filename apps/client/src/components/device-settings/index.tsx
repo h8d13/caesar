@@ -99,9 +99,6 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         getDTLNWorkletAvailabilitySnapshot
     );
     const isDTLNAvailable = dtlnWorkletAvailability.available;
-    const advancedNsActive =
-        values.noiseSuppressionMode === NoiseSuppressionMode.RNNOISE ||
-        values.noiseSuppressionMode === NoiseSuppressionMode.DTLN;
     const {
         testAudioRef,
         permissionState,
@@ -116,7 +113,10 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         playbackId: values.playbackId,
         autoGainControl: values.autoGainControl,
         echoCancellation: values.echoCancellation,
-        noiseSuppression: values.noiseSuppression,
+        // the test has no RNNoise/DTLN stage: any mode but off is heard
+        // through the browser's suppressor
+        noiseSuppression:
+            values.noiseSuppressionMode !== NoiseSuppressionMode.NONE,
         noiseGateEnabled: values.noiseGateEnabled,
         noiseGateThresholdDb:
             values.noiseGateThresholdDb ?? MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
@@ -274,22 +274,6 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                     />
                                 </Group>
 
-                                <Group label="Noise suppression">
-                                    <Switch
-                                        checked={
-                                            values.noiseSuppression &&
-                                            !advancedNsActive
-                                        }
-                                        disabled={advancedNsActive}
-                                        onCheckedChange={(checked) =>
-                                            onChange(
-                                                'noiseSuppression',
-                                                checked
-                                            )
-                                        }
-                                    />
-                                </Group>
-
                                 <Group label="Gain control">
                                     <Switch
                                         checked={values.autoGainControl}
@@ -313,7 +297,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                 </Group>
                             </div>
 
-                            <Group label="AI Noise Suppression">
+                            <Group label="Noise suppression">
                                 <Select
                                     value={values.noiseSuppressionMode}
                                     onValueChange={(value) =>
@@ -334,6 +318,13 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                                 }
                                             >
                                                 Off
+                                            </SelectItem>
+                                            <SelectItem
+                                                value={
+                                                    NoiseSuppressionMode.BROWSER
+                                                }
+                                            >
+                                                Browser built-in
                                             </SelectItem>
                                             <SelectItem
                                                 value={
@@ -370,7 +361,8 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                 NoiseSuppressionMode.RNNOISE &&
                                 !isRNNoiseAvailable && (
                                     <p className="text-xs text-muted-foreground">
-                                        RNNoise is unavailable.
+                                        RNNoise is unavailable, using the
+                                        browser's built-in suppression instead.
                                         {rnnoiseWorkletAvailability.reason
                                             ? ` ${rnnoiseWorkletAvailability.reason}`
                                             : ''}
@@ -381,7 +373,8 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                 NoiseSuppressionMode.DTLN &&
                                 !isDTLNAvailable && (
                                     <p className="text-xs text-muted-foreground">
-                                        DTLN is unavailable.
+                                        DTLN is unavailable, using the browser's
+                                        built-in suppression instead.
                                         {dtlnWorkletAvailability.reason
                                             ? ` ${dtlnWorkletAvailability.reason}`
                                             : ''}

@@ -438,7 +438,8 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                         // so the mic is never left with no suppression at all.
                         noiseSuppression: advancedNsSelected
                             ? !(useRNNoise || useDTLN)
-                            : devices.noiseSuppression,
+                            : devices.noiseSuppressionMode ===
+                              NoiseSuppressionMode.BROWSER,
                         sampleRate: useDTLN ? 16000 : undefined,
                         channelCount: 1
                     },
@@ -738,7 +739,6 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
         devices.microphoneId,
         devices.autoGainControl,
         devices.echoCancellation,
-        devices.noiseSuppression,
         devices.noiseGateEnabled,
         devices.noiseGateThresholdDb,
         devices.noiseSuppressionMode

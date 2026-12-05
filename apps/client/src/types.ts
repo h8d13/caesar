@@ -21,6 +21,8 @@ export enum VideoCodec {
 
 export enum NoiseSuppressionMode {
     NONE = 'none',
+    // the browser's own suppressor (getUserMedia noiseSuppression)
+    BROWSER = 'browser',
     RNNOISE = 'rnnoise',
     DTLN = 'dtln'
 }
@@ -33,7 +35,6 @@ export type TDeviceSettings = {
     webcamFramerate: number;
     webcamBitrate: number;
     echoCancellation: boolean;
-    noiseSuppression: boolean;
     autoGainControl: boolean;
     noiseGateEnabled: boolean;
     noiseGateThresholdDb: number;

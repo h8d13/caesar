@@ -1,5 +1,6 @@
 import { useDevices } from '@/components/devices-provider/hooks/use-devices';
 import { pickRecordingFormat } from '@/helpers/voice-recording';
+import { NoiseSuppressionMode } from '@/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -49,7 +50,8 @@ const useVoiceRecorder = (onRecorded: (file: File) => void) => {
         // same capture settings as the voice-call and mic-test paths: a bare
         // { audio: true } opens the OS default input instead of the mic the
         // user picked, which records silence whenever the two differ. the
-        // advanced RNNoise/DTLN worklets stay call-only.
+        // advanced RNNoise/DTLN worklets stay call-only: any mode but off
+        // records with the browser's suppressor.
         const hasSpecificMic =
             !!devices.microphoneId &&
             devices.microphoneId !== DEFAULT_DEVICE_NAME;
@@ -62,7 +64,9 @@ const useVoiceRecorder = (onRecorded: (file: File) => void) => {
                         : undefined,
                     autoGainControl: devices.autoGainControl,
                     echoCancellation: devices.echoCancellation,
-                    noiseSuppression: devices.noiseSuppression,
+                    noiseSuppression:
+                        devices.noiseSuppressionMode !==
+                        NoiseSuppressionMode.NONE,
                     channelCount: 1
                 },
                 video: false
@@ -126,7 +130,7 @@ const useVoiceRecorder = (onRecorded: (file: File) => void) => {
         devices.microphoneId,
         devices.autoGainControl,
         devices.echoCancellation,
-        devices.noiseSuppression
+        devices.noiseSuppressionMode
     ]);
 
     const stopRecording = useCallback(() => {
