@@ -122,11 +122,12 @@ const IMG_HOSTS = [
 ];
 
 const buildCsp = (nonce?: string): string => {
-  // blob: is the DTLN worklet (fetched, cached, loaded via object URL). No
-  // data:: an injected <script src="data:..."> would run under it.
+  // No blob: or data:: an injected <script src="data:..."> (or a script
+  // built from an object URL) would run under it. Audio worklets load from
+  // same-origin URLs.
   const scriptSrc = nonce
-    ? `'self' blob: 'wasm-unsafe-eval' 'nonce-${nonce}'`
-    : "'self' blob: 'wasm-unsafe-eval'";
+    ? `'self' 'wasm-unsafe-eval' 'nonce-${nonce}'`
+    : "'self' 'wasm-unsafe-eval'";
   const styleSrc = "'self' 'unsafe-inline'";
 
   return [
