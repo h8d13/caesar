@@ -396,206 +396,262 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                 devices.noiseSuppressionMode === NoiseSuppressionMode.RNNOISE;
             const shouldUseDTLN =
                 devices.noiseSuppressionMode === NoiseSuppressionMode.DTLN;
-            const advancedNsActive = shouldUseRNNoise || shouldUseDTLN;
+            const advancedNsSelected = shouldUseRNNoise || shouldUseDTLN;
 
             const hasSpecificMic =
                 !!devices.microphoneId && devices.microphoneId !== 'default';
 
-            // DTLN runs natively at 16kHz, RNNoise at 48kHz. Match the whole
-            // pipeline (getUserMedia hint + AudioContext + gate) to the mode
-            // so there is exactly one context and zero cross-context handoff.
-            const pipelineSampleRate = shouldUseDTLN ? 16000 : 48000;
+            // One capture + processing chain. `allowAdvancedNs: false` is the
+            // retry after RNNoise/DTLN failed to come up.
+            const openMic = async (allowAdvancedNs: boolean) => {
+                const noiseGateAvailability =
+                    getNoiseGateWorkletAvailabilitySnapshot();
+                const rnnoiseAvailability =
+                    getRNNoiseWorkletAvailabilitySnapshot();
+                const dtlnAvailability = getDTLNWorkletAvailabilitySnapshot();
+                const useRNNoise =
+                    allowAdvancedNs &&
+                    shouldUseRNNoise &&
+                    rnnoiseAvailability.available;
+                const useDTLN =
+                    allowAdvancedNs &&
+                    shouldUseDTLN &&
+                    dtlnAvailability.available;
+                let advancedNsFailed = false;
 
-            const rawStream = await navigator.mediaDevices.getUserMedia({
-                audio: {
-                    deviceId: hasSpecificMic
-                        ? { exact: devices.microphoneId }
-                        : undefined,
-                    autoGainControl: devices.autoGainControl,
-                    echoCancellation: devices.echoCancellation,
-                    // Disable browser-level noise suppression whenever an
-                    // advanced mode is on. Stacking two denoisers produces
-                    // speech smear / musical-noise artifacts.
-                    noiseSuppression:
-                        devices.noiseSuppression && !advancedNsActive,
-                    sampleRate: shouldUseDTLN ? 16000 : undefined,
-                    channelCount: 1
-                },
-                video: false
-            });
+                // DTLN runs natively at 16kHz, RNNoise at 48kHz. Match the whole
+                // pipeline (getUserMedia hint + AudioContext + gate) to the mode
+                // so there is exactly one context and zero cross-context handoff.
+                const pipelineSampleRate = useDTLN ? 16000 : 48000;
 
-            logVoice('Microphone stream obtained', { stream: rawStream });
+                const rawStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        deviceId: hasSpecificMic
+                            ? { exact: devices.microphoneId }
+                            : undefined,
+                        autoGainControl: devices.autoGainControl,
+                        echoCancellation: devices.echoCancellation,
+                        // Browser-level suppression is off while an advanced
+                        // mode runs: stacking two denoisers produces speech
+                        // smear / musical-noise artifacts. An advanced mode that
+                        // is selected but cannot run falls back to the browser's,
+                        // so the mic is never left with no suppression at all.
+                        noiseSuppression: advancedNsSelected
+                            ? !(useRNNoise || useDTLN)
+                            : devices.noiseSuppression,
+                        sampleRate: useDTLN ? 16000 : undefined,
+                        channelCount: 1
+                    },
+                    video: false
+                });
 
-            const rawAudioTrack = requireTrack(
-                rawStream,
-                rawStream.getAudioTracks()[0],
-                'Failed to obtain audio track from microphone'
-            );
+                logVoice('Microphone stream obtained', { stream: rawStream });
 
-            const noiseGateAvailability =
-                getNoiseGateWorkletAvailabilitySnapshot();
-            const rnnoiseAvailability = getRNNoiseWorkletAvailabilitySnapshot();
-            const dtlnAvailability = getDTLNWorkletAvailabilitySnapshot();
-            let transmitTrack: MediaStreamTrack = rawAudioTrack;
-            let transmitStream: MediaStream = rawStream;
+                const rawAudioTrack = requireTrack(
+                    rawStream,
+                    rawStream.getAudioTracks()[0],
+                    'Failed to obtain audio track from microphone'
+                );
 
-            const needsProcessing =
-                (shouldUseNoiseGate && noiseGateAvailability.available) ||
-                (shouldUseRNNoise && rnnoiseAvailability.available) ||
-                (shouldUseDTLN && dtlnAvailability.available);
+                let transmitTrack: MediaStreamTrack = rawAudioTrack;
+                let transmitStream: MediaStream = rawStream;
 
-            if (needsProcessing) {
-                let audioContext: AudioContext | null = null;
+                const needsProcessing =
+                    (shouldUseNoiseGate && noiseGateAvailability.available) ||
+                    useRNNoise ||
+                    useDTLN;
 
-                try {
-                    audioContext = new window.AudioContext({
-                        sampleRate: pipelineSampleRate
-                    });
-                    const source =
-                        audioContext.createMediaStreamSource(rawStream);
-                    const destination =
-                        audioContext.createMediaStreamDestination();
+                if (needsProcessing) {
+                    let audioContext: AudioContext | null = null;
 
-                    let currentNode: AudioNode = source;
+                    try {
+                        audioContext = new window.AudioContext({
+                            sampleRate: pipelineSampleRate
+                        });
+                        const source =
+                            audioContext.createMediaStreamSource(rawStream);
+                        const destination =
+                            audioContext.createMediaStreamDestination();
 
-                    // DTLN first (only enabled in 16k pipeline)
-                    if (shouldUseDTLN && dtlnAvailability.available) {
-                        try {
-                            const dtlnNode =
-                                await createDTLNWorkletNode(audioContext);
+                        let currentNode: AudioNode = source;
 
-                            currentNode.connect(dtlnNode);
-                            currentNode = dtlnNode;
-                            microphoneDTLNWorkletNodeRef.current = dtlnNode;
+                        // DTLN first (only enabled in 16k pipeline)
+                        if (useDTLN) {
+                            try {
+                                const dtlnNode =
+                                    await createDTLNWorkletNode(audioContext);
 
-                            logVoice(
-                                'DTLN initialized at 16kHz, noise suppression active.'
-                            );
-                        } catch (error) {
-                            logVoice(
-                                'DTLN failed to initialize, noise suppression not active.',
-                                error
-                            );
-                            markDTLNWorkletUnavailable(
-                                'Failed to initialize the DTLN audio processor.'
-                            );
-                        }
-                    } else if (shouldUseDTLN && !dtlnAvailability.available) {
-                        logVoice(
-                            'DTLN unavailable, skipping noise suppression.',
-                            dtlnAvailability.reason
-                        );
-                    }
+                                currentNode.connect(dtlnNode);
+                                currentNode = dtlnNode;
+                                microphoneDTLNWorkletNodeRef.current = dtlnNode;
 
-                    // RNNoise (only enabled in 48k pipeline)
-                    if (shouldUseRNNoise && rnnoiseAvailability.available) {
-                        try {
-                            const rnnoiseNode = await createRNNoiseWorkletNode(
-                                audioContext,
-                                { enabled: true }
-                            );
-
-                            currentNode.connect(rnnoiseNode);
-                            currentNode = rnnoiseNode;
-                            microphoneRNNoiseWorkletNodeRef.current =
-                                rnnoiseNode;
-
-                            logVoice(
-                                'RNNoise initialized, noise suppression active.'
-                            );
-                        } catch (error) {
-                            logVoice(
-                                'RNNoise failed to initialize, noise suppression not active.',
-                                error
-                            );
-                            markRNNoiseWorkletUnavailable(
-                                'Failed to initialize the RNNoise audio processor.'
-                            );
-                        }
-                    } else if (
-                        shouldUseRNNoise &&
-                        !rnnoiseAvailability.available
-                    ) {
-                        console.warn(
-                            '%c[RNNOISE] Unavailable skipping noise suppression:',
-                            'color: orange; font-weight: bold;',
-                            rnnoiseAvailability.reason
-                        );
-                    }
-
-                    // Noise gate second
-                    if (shouldUseNoiseGate && noiseGateAvailability.available) {
-                        try {
-                            const noiseGateNode =
-                                await createNoiseGateWorkletNode(audioContext, {
-                                    enabled: true,
-                                    thresholdDb: clampMicrophoneDecibels(
-                                        devices.noiseGateThresholdDb ??
-                                            MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
-                                    ),
-                                    holdMs: MICROPHONE_GATE_CLOSE_HOLD_MS
-                                });
-
-                            currentNode.connect(noiseGateNode);
-                            currentNode = noiseGateNode;
-                            microphoneNoiseGateWorkletNodeRef.current =
-                                noiseGateNode;
-                        } catch (error) {
-                            logVoice(
-                                'Failed to initialize noise gate worklet, continuing without it',
-                                { error }
-                            );
-                            markNoiseGateWorkletUnavailable(
-                                'Failed to initialize the noise gate audio processor.'
-                            );
-                        }
-                    } else if (
-                        shouldUseNoiseGate &&
-                        !noiseGateAvailability.available
-                    ) {
-                        logVoice(
-                            'Noise gate unavailable, skipping noise gate',
-                            {
-                                reason: noiseGateAvailability.reason
+                                logVoice(
+                                    'DTLN initialized at 16kHz, noise suppression active.'
+                                );
+                            } catch (error) {
+                                logVoice(
+                                    'DTLN failed to initialize, noise suppression not active.',
+                                    error
+                                );
+                                markDTLNWorkletUnavailable(
+                                    'Failed to initialize the DTLN audio processor.'
+                                );
+                                advancedNsFailed = true;
                             }
-                        );
-                    }
+                        } else if (
+                            shouldUseDTLN &&
+                            !dtlnAvailability.available
+                        ) {
+                            logVoice(
+                                'DTLN unavailable, skipping noise suppression.',
+                                dtlnAvailability.reason
+                            );
+                        }
 
-                    currentNode.connect(destination);
+                        // RNNoise (only enabled in 48k pipeline)
+                        if (useRNNoise) {
+                            try {
+                                const rnnoiseNode =
+                                    await createRNNoiseWorkletNode(
+                                        audioContext,
+                                        { enabled: true }
+                                    );
 
-                    const processedTrack =
-                        destination.stream.getAudioTracks()[0];
+                                currentNode.connect(rnnoiseNode);
+                                currentNode = rnnoiseNode;
+                                microphoneRNNoiseWorkletNodeRef.current =
+                                    rnnoiseNode;
 
-                    if (processedTrack) {
-                        rawMicrophoneStreamRef.current = rawStream;
-                        microphoneNoiseGateAudioContextRef.current =
-                            audioContext;
-                        transmitTrack = processedTrack;
-                        transmitStream = destination.stream;
-                    } else {
-                        microphoneDTLNWorkletNodeRef.current?.disconnect();
-                        microphoneDTLNWorkletNodeRef.current = null;
-                        microphoneRNNoiseWorkletNodeRef.current?.disconnect();
-                        microphoneRNNoiseWorkletNodeRef.current = null;
-                        microphoneNoiseGateWorkletNodeRef.current?.disconnect();
-                        microphoneNoiseGateWorkletNodeRef.current = null;
-                        void audioContext.close();
-                        audioContext = null;
+                                logVoice(
+                                    'RNNoise initialized, noise suppression active.'
+                                );
+                            } catch (error) {
+                                logVoice(
+                                    'RNNoise failed to initialize, noise suppression not active.',
+                                    error
+                                );
+                                markRNNoiseWorkletUnavailable(
+                                    'Failed to initialize the RNNoise audio processor.'
+                                );
+                                advancedNsFailed = true;
+                            }
+                        } else if (
+                            shouldUseRNNoise &&
+                            !rnnoiseAvailability.available
+                        ) {
+                            console.warn(
+                                '%c[RNNOISE] Unavailable skipping noise suppression:',
+                                'color: orange; font-weight: bold;',
+                                rnnoiseAvailability.reason
+                            );
+                        }
+
+                        // Noise gate second
+                        if (
+                            shouldUseNoiseGate &&
+                            noiseGateAvailability.available
+                        ) {
+                            try {
+                                const noiseGateNode =
+                                    await createNoiseGateWorkletNode(
+                                        audioContext,
+                                        {
+                                            enabled: true,
+                                            thresholdDb:
+                                                clampMicrophoneDecibels(
+                                                    devices.noiseGateThresholdDb ??
+                                                        MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+                                                ),
+                                            holdMs: MICROPHONE_GATE_CLOSE_HOLD_MS
+                                        }
+                                    );
+
+                                currentNode.connect(noiseGateNode);
+                                currentNode = noiseGateNode;
+                                microphoneNoiseGateWorkletNodeRef.current =
+                                    noiseGateNode;
+                            } catch (error) {
+                                logVoice(
+                                    'Failed to initialize noise gate worklet, continuing without it',
+                                    { error }
+                                );
+                                markNoiseGateWorkletUnavailable(
+                                    'Failed to initialize the noise gate audio processor.'
+                                );
+                            }
+                        } else if (
+                            shouldUseNoiseGate &&
+                            !noiseGateAvailability.available
+                        ) {
+                            logVoice(
+                                'Noise gate unavailable, skipping noise gate',
+                                {
+                                    reason: noiseGateAvailability.reason
+                                }
+                            );
+                        }
+
+                        currentNode.connect(destination);
+
+                        const processedTrack =
+                            destination.stream.getAudioTracks()[0];
+
+                        if (processedTrack) {
+                            rawMicrophoneStreamRef.current = rawStream;
+                            microphoneNoiseGateAudioContextRef.current =
+                                audioContext;
+                            transmitTrack = processedTrack;
+                            transmitStream = destination.stream;
+                        } else {
+                            microphoneDTLNWorkletNodeRef.current?.disconnect();
+                            microphoneDTLNWorkletNodeRef.current = null;
+                            microphoneRNNoiseWorkletNodeRef.current?.disconnect();
+                            microphoneRNNoiseWorkletNodeRef.current = null;
+                            microphoneNoiseGateWorkletNodeRef.current?.disconnect();
+                            microphoneNoiseGateWorkletNodeRef.current = null;
+                            void audioContext.close();
+                            audioContext = null;
+                            advancedNsFailed = useRNNoise || useDTLN;
+                            logVoice(
+                                'Audio processing produced no audio track, using raw mic stream'
+                            );
+                        }
+                    } catch (error) {
+                        if (audioContext) {
+                            void audioContext.close();
+                        }
+
+                        advancedNsFailed = useRNNoise || useDTLN;
                         logVoice(
-                            'Audio processing produced no audio track, using raw mic stream'
+                            'Failed to initialize audio processing pipeline, using raw mic stream',
+                            { error }
                         );
                     }
-                } catch (error) {
-                    if (audioContext) {
-                        void audioContext.close();
-                    }
-
-                    logVoice(
-                        'Failed to initialize audio processing pipeline, using raw mic stream',
-                        { error }
-                    );
                 }
+
+                return {
+                    rawStream,
+                    rawAudioTrack,
+                    transmitTrack,
+                    transmitStream,
+                    advancedNsFailed
+                };
+            };
+
+            let mic = await openMic(true);
+
+            if (mic.advancedNsFailed) {
+                // that capture has browser suppression off and nothing took
+                // its place: take a fresh one with the browser's on
+                logVoice(
+                    'Advanced noise suppression failed, re-acquiring microphone with browser noise suppression'
+                );
+                mic.rawStream.getTracks().forEach((track) => track.stop());
+                cleanupMicProcessingResources();
+                mic = await openMic(false);
             }
+
+            const { rawAudioTrack, transmitTrack, transmitStream } = mic;
 
             transmitMicrophoneTrackRef.current = transmitTrack;
             setLocalAudioStream(transmitStream);
