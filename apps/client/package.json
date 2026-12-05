@@ -39,7 +39,7 @@
     "marked": "^18.4.0",
     "mediasoup-client": "^3.26.0",
     "perfect-freehand": "^1.2.3",
-    "prosemirror-view": "^1.44.0",
+    "prosemirror-view": "^1.44.1",
     "re-reselect": "^6.0.1",
     "react": "catalog:",
     "react-dom": "catalog:",
