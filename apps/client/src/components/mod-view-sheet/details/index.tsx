@@ -1,3 +1,4 @@
+import { Dialog } from '@/components/dialogs/dialogs';
 import { Protect } from '@/components/protect';
 import { setModViewOpen } from '@/features/app/actions';
 import { openDialog, requestTextInput } from '@/features/dialogs/actions';
@@ -31,7 +32,6 @@ import {
 } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Dialog } from '../../dialogs/dialogs';
 import { useModViewContext } from '../context';
 
 const iconButtonClass =

@@ -2,11 +2,11 @@
 // serializer). Overrides that need the app store are stubbed; they only
 // matter for links / mentions, not for which raw tags reach the DOM.
 
+import { AudioOverride } from '@/components/channel-view/text/overrides/audio';
+import { ImageOverride } from '@/components/channel-view/text/overrides/image';
+import { VideoOverride } from '@/components/channel-view/text/overrides/video';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import { AudioOverride } from '../../overrides/audio';
-import { ImageOverride } from '../../overrides/image';
-import { VideoOverride } from '../../overrides/video';
 import { renderMessageContent } from '../render-content';
 import type { TFoundMedia } from '../types';
 
