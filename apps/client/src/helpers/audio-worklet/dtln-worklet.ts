@@ -1,8 +1,8 @@
 const DTLN_WORKLET_URL = '/dtln/dtln-processor.js';
 const DTLN_WORKLET_NAME = 'DtlnProcessor';
 const DTLN_READY_TIMEOUT_MS = 10000;
-const DTLN_CACHE_NAME = 'dtln-worklet-v3';
-const DTLN_CACHE_ENABLED = true;
+// Cache API bucket the bundle used to be copied into; deleted on first load
+const DTLN_LEGACY_CACHE_NAME = 'dtln-worklet-v3';
 
 type TDTLNWorkletAvailability = {
     available: boolean;
@@ -24,8 +24,7 @@ const isDTLNWorkletSupported = () => {
         typeof window.AudioWorkletNode !== 'undefined' &&
         typeof window.AudioContext !== 'undefined' &&
         'audioWorklet' in window.AudioContext.prototype &&
-        typeof WebAssembly !== 'undefined' &&
-        typeof caches !== 'undefined'
+        typeof WebAssembly !== 'undefined'
     );
 };
 
@@ -41,7 +40,7 @@ const getDTLNWorkletAvailabilitySnapshot = (): TDTLNWorkletAvailability => {
     const nextSnapshot: TDTLNWorkletAvailability = !isDTLNWorkletSupported()
         ? {
               available: false,
-              reason: 'This browser does not support AudioWorklet, WebAssembly, or Cache API.'
+              reason: 'This browser does not support AudioWorklet or WebAssembly.'
           }
         : runtimeUnavailableReason
           ? {
@@ -70,34 +69,14 @@ const markDTLNWorkletUnavailable = (reason: string) => {
     notifyAvailabilitySubscribers();
 };
 
-// resolves to a blob url for the worklet script. Within a session the same
-// promise is reused (no re-fetch, no re-parse). Across page loads the response
-// is served from the Cache API so the 4MB bundle is not re-downloaded.
-let dtlnBlobUrlPromise: Promise<string> | null = null;
+let legacyCacheDropped = false;
 
-const getDTLNBlobUrl = (): Promise<string> => {
-    if (!dtlnBlobUrlPromise) {
-        dtlnBlobUrlPromise = (
-            DTLN_CACHE_ENABLED
-                ? caches.open(DTLN_CACHE_NAME).then(async (cache) => {
-                      let response = await cache.match(DTLN_WORKLET_URL);
+const dropLegacyDTLNCache = () => {
+    if (legacyCacheDropped || typeof caches === 'undefined') return;
 
-                      if (!response) {
-                          await cache.add(DTLN_WORKLET_URL);
-                          response = await cache.match(DTLN_WORKLET_URL);
-                      }
-
-                      if (!response) {
-                          throw new Error('failed to cache DTLN worklet');
-                      }
-
-                      return response.blob();
-                  })
-                : fetch(DTLN_WORKLET_URL).then((r) => r.blob())
-        ).then((blob) => URL.createObjectURL(blob));
-    }
-
-    return dtlnBlobUrlPromise;
+    legacyCacheDropped = true;
+    // best effort: storage can be blocked (private mode)
+    caches.delete(DTLN_LEGACY_CACHE_NAME).catch(() => {});
 };
 
 const workletLoadPromises = new WeakMap<BaseAudioContext, Promise<void>>();
@@ -105,17 +84,20 @@ const workletLoadPromises = new WeakMap<BaseAudioContext, Promise<void>>();
 const ensureDTLNWorkletLoaded = async (audioContext: AudioContext) => {
     if (!isDTLNWorkletSupported()) {
         throw new Error(
-            'AudioWorklet, WebAssembly, or Cache API is not supported in this browser.'
+            'AudioWorklet or WebAssembly is not supported in this browser.'
         );
     }
 
     let loadPromise = workletLoadPromises.get(audioContext);
 
     if (!loadPromise) {
-        loadPromise = getDTLNBlobUrl().then((blobUrl) =>
-            audioContext.audioWorklet.addModule(blobUrl)
-        );
+        // Loaded straight from its URL: the HTTP cache keeps the 4MB bundle
+        // across page loads and revalidates it by ETag, so a new build is
+        // picked up without a cache key to bump. A failed load is not
+        // remembered past this context, the next one fetches again.
+        loadPromise = audioContext.audioWorklet.addModule(DTLN_WORKLET_URL);
         workletLoadPromises.set(audioContext, loadPromise);
+        dropLegacyDTLNCache();
     }
 
     await loadPromise;
