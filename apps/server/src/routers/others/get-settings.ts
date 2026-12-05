@@ -12,7 +12,6 @@ const getSettingsRoute = protectedProcedure.query(async ({ ctx }) => {
   // webauthn hashing and the owner-spawn check, it MUST be server only.
   // or rely on new jwt seperate concern if client-facing.
   const { secretToken: _secretToken, ...safeSettings } = settings;
-  void _secretToken;
 
   return safeSettings;
 });

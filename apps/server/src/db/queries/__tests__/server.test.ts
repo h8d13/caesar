@@ -1,8 +1,8 @@
 import { files } from '@caesar/shared/db/schema';
 import { tdb } from '@server/__tests__/setup';
+import { removeFile } from '@server/db/mutations/files';
+import { updateSettings } from '@server/db/mutations/server';
 import { describe, expect, test } from 'vite-plus/test';
-import { removeFile } from '../../mutations/files';
-import { updateSettings } from '../../mutations/server';
 import { getSettings } from '../server';
 
 const insertLogo = () =>

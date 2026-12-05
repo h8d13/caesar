@@ -4,7 +4,7 @@ import { defineConfig } from 'vite-plus';
 // package differences live in `overrides` instead of per-package configs.
 
 type TRestrictedImports = [
-  'warn',
+  'error',
   { patterns: { group: string[]; message: string }[] }
 ];
 
@@ -30,7 +30,7 @@ const avoidDeepRelative = (
   alias: string,
   example: string
 ): TRestrictedImports => [
-  'warn',
+  'error',
   {
     patterns: [
       {
@@ -50,18 +50,16 @@ const reactHooksRules = {
   'react/static-components': 'error',
   'react/use-memo': 'error',
   // manual memo the compiler cannot preserve: it then skips the component
-  'react/preserve-manual-memoization': 'warn',
-  'react/incompatible-library': 'warn',
+  'react/preserve-manual-memoization': 'error',
+  'react/incompatible-library': 'error',
   'react/globals': 'error',
   'react/refs': 'error',
   'react/purity': 'error',
   'react/immutability': 'error',
-  // valid sites (external-system sync, mirroring fetched data into form
-  // state, reset on prop change) carry an inline disable + reason
   'react/set-state-in-effect': 'error',
   'react/error-boundaries': 'error',
   'react/set-state-in-render': 'error',
-  'react/unsupported-syntax': 'warn'
+  'react/unsupported-syntax': 'error'
 } as const;
 
 export default defineConfig({
@@ -113,12 +111,12 @@ export default defineConfig({
       typeCheck: true,
       reportUnusedDisableDirectives: 'error'
     },
-    // public/ holds vendored, minified worklet builds
-    ignorePatterns: ['**/public/**'],
+    // vendored, minified worklet build; the rest of public/ (sw.js) is ours
+    ignorePatterns: ['**/public/dtln/**'],
     rules: {
       'vite-plus/prefer-vite-plus-imports': 'error',
       'no-unused-vars': unusedIgnoringUnderscore,
-      'typescript/no-explicit-any': 'warn',
+      'typescript/no-explicit-any': 'error',
       // typescript-eslint recommended, off by default in Oxlint
       'typescript/ban-ts-comment': 'error',
       'typescript/no-empty-object-type': 'error',
@@ -164,7 +162,7 @@ export default defineConfig({
         files: ['apps/client/**/*.{ts,tsx}'],
         rules: {
           ...reactHooksRules,
-          'react/only-export-components': 'warn',
+          'react/only-export-components': 'error',
           'no-restricted-imports': avoidDeepRelative('@/', '@/components/foo')
         }
       },
