@@ -1,8 +1,6 @@
 const DTLN_WORKLET_URL = '/dtln/dtln-processor.js';
 const DTLN_WORKLET_NAME = 'DtlnProcessor';
 const DTLN_READY_TIMEOUT_MS = 10000;
-// Cache API bucket the bundle used to be copied into; deleted on first load
-const DTLN_LEGACY_CACHE_NAME = 'dtln-worklet-v3';
 
 type TDTLNWorkletAvailability = {
     available: boolean;
@@ -69,16 +67,6 @@ const markDTLNWorkletUnavailable = (reason: string) => {
     notifyAvailabilitySubscribers();
 };
 
-let legacyCacheDropped = false;
-
-const dropLegacyDTLNCache = () => {
-    if (legacyCacheDropped || typeof caches === 'undefined') return;
-
-    legacyCacheDropped = true;
-    // best effort: storage can be blocked (private mode)
-    caches.delete(DTLN_LEGACY_CACHE_NAME).catch(() => {});
-};
-
 const workletLoadPromises = new WeakMap<BaseAudioContext, Promise<void>>();
 
 const ensureDTLNWorkletLoaded = async (audioContext: AudioContext) => {
@@ -97,7 +85,6 @@ const ensureDTLNWorkletLoaded = async (audioContext: AudioContext) => {
         // remembered past this context, the next one fetches again.
         loadPromise = audioContext.audioWorklet.addModule(DTLN_WORKLET_URL);
         workletLoadPromises.set(audioContext, loadPromise);
-        dropLegacyDTLNCache();
     }
 
     await loadPromise;

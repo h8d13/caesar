@@ -31,7 +31,6 @@ const resolveInitialDevices = ({
         TDeviceSettings & {
             rnnoiseEnabled?: boolean;
             dtlnEnabled?: boolean;
-            noiseSuppression?: boolean;
         }
     >(LocalStorageKey.DEVICES_SETTINGS);
 
@@ -48,28 +47,17 @@ const resolveInitialDevices = ({
         };
     }
 
-    const {
-        rnnoiseEnabled,
-        dtlnEnabled,
-        noiseSuppression: legacyBrowserNs,
-        ...rest
-    } = savedSettings;
+    const { rnnoiseEnabled, dtlnEnabled, ...rest } = savedSettings;
 
     // migrate legacy boolean flags to the enum mode. dtln wins if both
     // were on. explicit rnnoiseEnabled=false => NONE.
-    const savedMode: NoiseSuppressionMode =
+    const migratedMode: NoiseSuppressionMode =
         savedSettings.noiseSuppressionMode ??
         (dtlnEnabled
             ? NoiseSuppressionMode.DTLN
             : rnnoiseEnabled === false
               ? NoiseSuppressionMode.NONE
               : NoiseSuppressionMode.RNNOISE);
-    // the browser's suppressor used to be a separate switch that only took
-    // effect with the mode off: that pair is the BROWSER mode now
-    const migratedMode =
-        savedMode === NoiseSuppressionMode.NONE && legacyBrowserNs
-            ? NoiseSuppressionMode.BROWSER
-            : savedMode;
 
     return {
         ...DEFAULT_DEVICE_SETTINGS,
