@@ -44,6 +44,9 @@ allowBuilds:
   argon2: true
   esbuild: true
   mediasoup: true
+  # pulled in by @workadventure/noise-suppression (vad-web -> onnxruntime-web);
+  # its postinstall only prints a CLI-deps notice, nothing we need
+  protobufjs: false
 
 # Supply-chain guard: refuse versions <24h old (10080 = 1 week if same-day
 # upgrades aren't needed). Renovate waits 3 days so its bumps never fail it.

@@ -5,9 +5,9 @@ import { usePublicServerSettings } from '@/features/server/hooks';
 import { leaveVoice } from '@/features/server/voice/actions';
 import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
 import {
-    getDTLNWorkletAvailabilitySnapshot,
-    subscribeDTLNWorkletAvailability
-} from '@/helpers/audio-worklet/dtln-worklet';
+    getDeepFilterNetWorkletAvailabilitySnapshot,
+    subscribeDeepFilterNetWorkletAvailability
+} from '@/helpers/audio-worklet/deepfilternet-worklet';
 import {
     getNoiseGateWorkletAvailabilitySnapshot,
     subscribeNoiseGateWorkletAvailability
@@ -93,12 +93,12 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         getRNNoiseWorkletAvailabilitySnapshot
     );
     const isRNNoiseAvailable = rnnoiseWorkletAvailability.available;
-    const dtlnWorkletAvailability = useSyncExternalStore(
-        subscribeDTLNWorkletAvailability,
-        getDTLNWorkletAvailabilitySnapshot,
-        getDTLNWorkletAvailabilitySnapshot
+    const deepFilterNetWorkletAvailability = useSyncExternalStore(
+        subscribeDeepFilterNetWorkletAvailability,
+        getDeepFilterNetWorkletAvailabilitySnapshot,
+        getDeepFilterNetWorkletAvailabilitySnapshot
     );
-    const isDTLNAvailable = dtlnWorkletAvailability.available;
+    const isDeepFilterNetAvailable = deepFilterNetWorkletAvailability.available;
     const {
         testAudioRef,
         permissionState,
@@ -113,7 +113,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         playbackId: values.playbackId,
         autoGainControl: values.autoGainControl,
         echoCancellation: values.echoCancellation,
-        // the test has no RNNoise/DTLN stage: any mode but off is heard
+        // the test has no RNNoise/DeepFilterNet stage: any mode but off is heard
         // through the browser's suppressor
         noiseSuppression:
             values.noiseSuppressionMode !== NoiseSuppressionMode.NONE,
@@ -336,11 +336,13 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                             </SelectItem>
                                             <SelectItem
                                                 value={
-                                                    NoiseSuppressionMode.DTLN
+                                                    NoiseSuppressionMode.DEEPFILTERNET
                                                 }
-                                                disabled={!isDTLNAvailable}
+                                                disabled={
+                                                    !isDeepFilterNetAvailable
+                                                }
                                             >
-                                                DTLN (stronger)
+                                                DFN3 (best)
                                             </SelectItem>
                                         </SelectGroup>
                                     </SelectContent>
@@ -370,13 +372,13 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                 )}
 
                             {values.noiseSuppressionMode ===
-                                NoiseSuppressionMode.DTLN &&
-                                !isDTLNAvailable && (
+                                NoiseSuppressionMode.DEEPFILTERNET &&
+                                !isDeepFilterNetAvailable && (
                                     <p className="text-xs text-muted-foreground">
-                                        DTLN is unavailable, using the browser's
-                                        built-in suppression instead.
-                                        {dtlnWorkletAvailability.reason
-                                            ? ` ${dtlnWorkletAvailability.reason}`
+                                        DeepFilterNet is unavailable, using the
+                                        browser's built-in suppression instead.
+                                        {deepFilterNetWorkletAvailability.reason
+                                            ? ` ${deepFilterNetWorkletAvailability.reason}`
                                             : ''}
                                     </p>
                                 )}

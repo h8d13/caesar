@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { noiseSuppressionAudioWorkletVitePlugin } from '@workadventure/noise-suppression/vite';
 import path from 'path';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import pkg from './package.json' with { type: 'json' };
@@ -17,6 +18,9 @@ export default defineConfig(({ command }) => ({
         // Dev logs skipped components (try/finally, rule suppressions).
         react({ compiler: { logDiagnostics: command === 'serve' } }),
         tailwindcss(),
+        // dev only: serves the package's worklet, Wasm and model raw, so
+        // vite does not inject its client runtime into the worklet scope
+        noiseSuppressionAudioWorkletVitePlugin(),
         dumpDevMaps({ outDir: '.vite-devmaps' }),
         noChunkCycles(),
         precompress(),
