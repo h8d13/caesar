@@ -1,19 +1,20 @@
-import {
-    createDeepFilterNetAudioWorklet,
-    type DeepFilterNetAudioWorkletHandle
-} from '@workadventure/noise-suppression/deepfilternet';
+import deepFilterNetGlobalsShimUrl from '@/audio-worklets/deepfilternet-globals-shim.js?url';
+import deepFilterNetWasmUrl from '@lofcz/deepfilternet-web/df_bg.wasm?url';
+import deepFilterNetProcessorUrl from '@lofcz/deepfilternet-web/worklet?url';
+
+// registered by the package's worklet
+const DEEPFILTERNET_WORKLET_NAME = 'deepfilternet-processor';
+// Most the model may attenuate, in dB. Unlimited (100, the package default)
+// gates the background to silence between words, which is heard as dropouts
+// and a metallic voice; the noise gate after it handles the pauses.
+const DEEPFILTERNET_ATTENUATION_LIMIT_DB = 30;
 
 type TDeepFilterNetWorkletAvailability = {
     available: boolean;
     reason?: string;
 };
 
-type TDeepFilterNetWorkletConfig = {
-    // the machine cannot run the model in real time (load = share of real
-    // time spent): the node keeps running, the audio crackles
-    onOverload?: (load: number) => void;
-};
-
+const workletLoadPromises = new WeakMap<BaseAudioContext, Promise<void>>();
 const availabilitySubscribers = new Set<() => void>();
 let runtimeUnavailableReason: string | undefined;
 let availabilitySnapshotCache: TDeepFilterNetWorkletAvailability | null = null;
@@ -76,35 +77,76 @@ const markDeepFilterNetWorkletUnavailable = (reason: string) => {
     notifyAvailabilitySubscribers();
 };
 
+const ensureDeepFilterNetWorkletLoaded = async (audioContext: AudioContext) => {
+    let loadPromise = workletLoadPromises.get(audioContext);
+
+    if (!loadPromise) {
+        // two modules, one global scope: the shim has to run first
+        loadPromise = audioContext.audioWorklet
+            .addModule(deepFilterNetGlobalsShimUrl)
+            .then(() =>
+                audioContext.audioWorklet.addModule(deepFilterNetProcessorUrl)
+            );
+        workletLoadPromises.set(audioContext, loadPromise);
+    }
+
+    await loadPromise;
+};
+
+// The model weights are baked into the Wasm (34MB, about a third of that on
+// the wire, HTTP-cached). Compiled once per page: a WebAssembly.Module can be
+// handed to any number of worklets. A failed load is not remembered.
+let wasmModulePromise: Promise<WebAssembly.Module> | null = null;
+
+const loadDeepFilterNetWasmModule = () => {
+    wasmModulePromise ??= (async () => {
+        const response = await fetch(deepFilterNetWasmUrl);
+
+        if (!response.ok) {
+            throw new Error(
+                `Failed to fetch DeepFilterNet WASM: ${response.status}`
+            );
+        }
+
+        return WebAssembly.compile(await response.arrayBuffer());
+    })().catch((error: unknown) => {
+        wasmModulePromise = null;
+
+        throw error;
+    });
+
+    return wasmModulePromise;
+};
+
 // Caller is expected to create the AudioContext at 48kHz, the only rate
-// DeepFilterNet3 runs at (the package throws otherwise). The package fetches
-// its own worklet, Wasm and model (about 12MB, HTTP-cached) on the first
-// call, and resolves here only once the model is loaded: a rejected promise
-// means nothing was inserted in the chain. The returned handle owns the
-// node, dispose() it rather than disconnecting the node directly.
+// DeepFilterNet3 runs at. The processor instantiates the Wasm in its
+// constructor and reports nothing back: if that fails it passes the
+// microphone through untouched, which cannot be detected from here.
 const createDeepFilterNetWorkletNode = async (
-    audioContext: AudioContext,
-    config: TDeepFilterNetWorkletConfig = {}
-): Promise<DeepFilterNetAudioWorkletHandle> => {
+    audioContext: AudioContext
+): Promise<AudioWorkletNode> => {
     if (!isDeepFilterNetWorkletSupported()) {
         throw new Error(
             'AudioWorklet or WebAssembly is not supported in this browser.'
         );
     }
 
-    const handle = await createDeepFilterNetAudioWorklet(audioContext, {
-        onOverload: config.onOverload
+    const [wasmModule] = await Promise.all([
+        loadDeepFilterNetWasmModule(),
+        ensureDeepFilterNetWorkletLoaded(audioContext)
+    ]);
+
+    return new AudioWorkletNode(audioContext, DEEPFILTERNET_WORKLET_NAME, {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        channelCount: 1,
+        channelCountMode: 'explicit',
+        outputChannelCount: [1],
+        processorOptions: {
+            wasmModule,
+            attenuationLimit: DEEPFILTERNET_ATTENUATION_LIMIT_DB
+        }
     });
-
-    try {
-        await handle.ready;
-    } catch (error) {
-        handle.dispose();
-
-        throw error;
-    }
-
-    return handle;
 };
 
 export {
@@ -114,4 +156,3 @@ export {
     markDeepFilterNetWorkletUnavailable,
     subscribeDeepFilterNetWorkletAvailability
 };
-export type { DeepFilterNetAudioWorkletHandle };

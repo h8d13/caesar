@@ -18,7 +18,6 @@ import {
 } from '@/helpers/audio-gate';
 import {
     createDeepFilterNetWorkletNode,
-    type DeepFilterNetAudioWorkletHandle,
     getDeepFilterNetWorkletAvailabilitySnapshot,
     markDeepFilterNetWorkletUnavailable
 } from '@/helpers/audio-worklet/deepfilternet-worklet';
@@ -49,7 +48,6 @@ import type {
     RtpCodecCapability
 } from 'mediasoup-client/types';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { useDevices } from '../devices-provider/hooks/use-devices';
 import { SpeakingDetector } from '../speaking-detector';
 import {
@@ -319,8 +317,8 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
     const microphoneRNNoiseWorkletNodeRef = useRef<AudioWorkletNode | null>(
         null
     );
-    const microphoneDeepFilterNetWorkletRef =
-        useRef<DeepFilterNetAudioWorkletHandle | null>(null);
+    const microphoneDeepFilterNetWorkletNodeRef =
+        useRef<AudioWorkletNode | null>(null);
     const micMutedRef = useRef(ownVoiceState.micMuted);
 
     const syncTransmitMicrophoneTrackState = useCallback(() => {
@@ -336,9 +334,9 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
     }, []);
 
     const cleanupMicProcessingResources = useCallback(() => {
-        if (microphoneDeepFilterNetWorkletRef.current) {
-            microphoneDeepFilterNetWorkletRef.current.dispose();
-            microphoneDeepFilterNetWorkletRef.current = null;
+        if (microphoneDeepFilterNetWorkletNodeRef.current) {
+            microphoneDeepFilterNetWorkletNodeRef.current.disconnect();
+            microphoneDeepFilterNetWorkletNodeRef.current = null;
         }
 
         if (microphoneRNNoiseWorkletNodeRef.current) {
@@ -522,26 +520,15 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                         // DeepFilterNet3
                         if (useDeepFilterNet) {
                             try {
-                                const deepFilterNet =
+                                const deepFilterNetNode =
                                     await createDeepFilterNetWorkletNode(
-                                        audioContext,
-                                        {
-                                            onOverload: (load) => {
-                                                logVoice(
-                                                    'DeepFilterNet cannot keep up with real time',
-                                                    { load }
-                                                );
-                                                toast.warning(
-                                                    'DeepFilterNet noise suppression is too heavy for this device and may crackle. Pick a lighter mode in the device settings.'
-                                                );
-                                            }
-                                        }
+                                        audioContext
                                     );
 
-                                currentNode.connect(deepFilterNet.node);
-                                currentNode = deepFilterNet.node;
-                                microphoneDeepFilterNetWorkletRef.current =
-                                    deepFilterNet;
+                                currentNode.connect(deepFilterNetNode);
+                                currentNode = deepFilterNetNode;
+                                microphoneDeepFilterNetWorkletNodeRef.current =
+                                    deepFilterNetNode;
 
                                 logVoice(
                                     'DeepFilterNet initialized, noise suppression active.'
@@ -623,8 +610,9 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             transmitTrack = processedTrack;
                             transmitStream = destination.stream;
                         } else {
-                            microphoneDeepFilterNetWorkletRef.current?.dispose();
-                            microphoneDeepFilterNetWorkletRef.current = null;
+                            microphoneDeepFilterNetWorkletNodeRef.current?.disconnect();
+                            microphoneDeepFilterNetWorkletNodeRef.current =
+                                null;
                             microphoneRNNoiseWorkletNodeRef.current?.disconnect();
                             microphoneRNNoiseWorkletNodeRef.current = null;
                             microphoneNoiseGateWorkletNodeRef.current?.disconnect();
