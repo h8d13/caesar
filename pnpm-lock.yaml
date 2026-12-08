@@ -447,9 +447,6 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
-      cron:
-        specifier: ^4.4.2
-        version: 4.4.2
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@libsql/client@0.18.0)
@@ -498,13 +495,13 @@ importers:
       linkify-it:
         specifier: ^6.1.0
         version: 6.1.0
-      mediasoup:
-        specifier: 'catalog:'
-        version: 3.33.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      mediasoup:
+        specifier: 'catalog:'
+        version: 3.33.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2447,9 +2444,6 @@ packages:
   '@types/ini@4.1.1':
     resolution: {integrity: sha512-MIyNUZipBTbyUNnhvuXJTY7B6qNI78meck9Jbv3wk0OgNwRyOOVEKDutAkOs1snB/tx0FafyR6/SN4Ps0hZPeg==}
 
-  '@types/luxon@3.7.6':
-    resolution: {integrity: sha512-6KSjliQAXK8ZLgFQO4B7iE4Rpf/B3rItzCFuXezBY/XIAGxOdLd7vRNK9/StRPwiS/yJsVbB7HKpW46B8tcEuQ==}
-
   '@types/mime-types@3.0.1':
     resolution: {integrity: sha512-xRMsfuQbnRq1Ef+C+RKaENOxXX87Ygl38W1vDfPHRku02TgQr+Qd8iivLtAMcR0KF5/29xlnFihkTlbqFrGOVQ==}
 
@@ -2861,10 +2855,6 @@ packages:
 
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
-
-  cron@4.4.2:
-    resolution: {integrity: sha512-sXlg/D5CdX7M4q3isDCbBD3XCHXExr3yBFwfZ1xaSe/IUVd3DmsnVzeSRjLlJeohbK+j4UtdKmY9k735RMl5XQ==}
-    engines: {node: '>=18.x'}
 
   cross-env@10.1.0:
     resolution: {integrity: sha512-GsYosgnACZTADcmEyJctkJIoqAhHjttw7RsFrVoJNXbsWWqaq6Ym+7kZjq6mS45O0jij6vtiReppKQEtqWy6Dw==}
@@ -3317,10 +3307,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  luxon@3.7.2:
-    resolution: {integrity: sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==}
-    engines: {node: '>=12'}
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -5439,8 +5425,6 @@ snapshots:
 
   '@types/ini@4.1.1': {}
 
-  '@types/luxon@3.7.6': {}
-
   '@types/mime-types@3.0.1': {}
 
   '@types/ms@2.1.0': {}
@@ -5729,11 +5713,6 @@ snapshots:
   commander@9.5.0: {}
 
   convert-source-map@2.0.0: {}
-
-  cron@4.4.2:
-    dependencies:
-      '@types/luxon': 3.7.6
-      luxon: 3.7.2
 
   cross-env@10.1.0:
     dependencies:
@@ -6079,8 +6058,6 @@ snapshots:
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.3
-
-  luxon@3.7.2: {}
 
   lz-string@1.5.0: {}
 
