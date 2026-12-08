@@ -218,7 +218,7 @@ catalogs:
       specifier: ^0.45.4
       version: 0.45.4
     lucide-react:
-      specifier: ^1.87.0
+      specifier: ^1.88.0
       version: 1.88.0
     mediasoup:
       specifier: 3.33.0
