@@ -257,7 +257,7 @@ importers:
   .:
     devDependencies:
       knip:
-        specifier: ^6.50.0
+        specifier: ^6.52.0
         version: 6.53.0
       vite-plus:
         specifier: 'catalog:'
