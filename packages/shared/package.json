@@ -20,12 +20,12 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "mediasoup": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "linkify-it": "^6.1.0",
-    "mediasoup": "catalog:"
+    "linkify-it": "^6.1.0"
   }
 }
