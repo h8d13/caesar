@@ -24,8 +24,7 @@ const COMPRESSIBLE_TYPES = new Set([
   'image/svg+xml',
   'text/plain',
   'text/xml',
-  'application/xml',
-  'application/wasm'
+  'application/xml'
 ]);
 
 // Suffixes written by the client's precompress vite plugin.

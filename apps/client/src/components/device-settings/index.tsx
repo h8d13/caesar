@@ -5,10 +5,6 @@ import { usePublicServerSettings } from '@/features/server/hooks';
 import { leaveVoice } from '@/features/server/voice/actions';
 import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
 import {
-    getDeepFilterNetWorkletAvailabilitySnapshot,
-    subscribeDeepFilterNetWorkletAvailability
-} from '@/helpers/audio-worklet/deepfilternet-worklet';
-import {
     getNoiseGateWorkletAvailabilitySnapshot,
     subscribeNoiseGateWorkletAvailability
 } from '@/helpers/audio-worklet/noise-gate-worklet';
@@ -93,12 +89,6 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         getRNNoiseWorkletAvailabilitySnapshot
     );
     const isRNNoiseAvailable = rnnoiseWorkletAvailability.available;
-    const deepFilterNetWorkletAvailability = useSyncExternalStore(
-        subscribeDeepFilterNetWorkletAvailability,
-        getDeepFilterNetWorkletAvailabilitySnapshot,
-        getDeepFilterNetWorkletAvailabilitySnapshot
-    );
-    const isDeepFilterNetAvailable = deepFilterNetWorkletAvailability.available;
     const {
         testAudioRef,
         permissionState,
@@ -113,7 +103,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         playbackId: values.playbackId,
         autoGainControl: values.autoGainControl,
         echoCancellation: values.echoCancellation,
-        // the test has no RNNoise/DeepFilterNet stage: any mode but off is heard
+        // the test has no RNNoise stage: any mode but off is heard
         // through the browser's suppressor
         noiseSuppression:
             values.noiseSuppressionMode !== NoiseSuppressionMode.NONE,
@@ -332,17 +322,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                                 }
                                                 disabled={!isRNNoiseAvailable}
                                             >
-                                                RNNoise (fast)
-                                            </SelectItem>
-                                            <SelectItem
-                                                value={
-                                                    NoiseSuppressionMode.DEEPFILTERNET
-                                                }
-                                                disabled={
-                                                    !isDeepFilterNetAvailable
-                                                }
-                                            >
-                                                DFN3 (best)
+                                                RNNoise
                                             </SelectItem>
                                         </SelectGroup>
                                     </SelectContent>
@@ -367,18 +347,6 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                         browser's built-in suppression instead.
                                         {rnnoiseWorkletAvailability.reason
                                             ? ` ${rnnoiseWorkletAvailability.reason}`
-                                            : ''}
-                                    </p>
-                                )}
-
-                            {values.noiseSuppressionMode ===
-                                NoiseSuppressionMode.DEEPFILTERNET &&
-                                !isDeepFilterNetAvailable && (
-                                    <p className="text-xs text-muted-foreground">
-                                        DeepFilterNet is unavailable, using the
-                                        browser's built-in suppression instead.
-                                        {deepFilterNetWorkletAvailability.reason
-                                            ? ` ${deepFilterNetWorkletAvailability.reason}`
                                             : ''}
                                     </p>
                                 )}

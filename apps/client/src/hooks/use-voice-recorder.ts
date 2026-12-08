@@ -50,7 +50,7 @@ const useVoiceRecorder = (onRecorded: (file: File) => void) => {
         // same capture settings as the voice-call and mic-test paths: a bare
         // { audio: true } opens the OS default input instead of the mic the
         // user picked, which records silence whenever the two differ. the
-        // advanced RNNoise/DeepFilterNet worklets stay call-only: any mode but off
+        // RNNoise worklet stays call-only: any mode but off
         // records with the browser's suppressor.
         const hasSpecificMic =
             !!devices.microphoneId &&

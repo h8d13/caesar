@@ -16,9 +16,7 @@ const COMPRESSIBLE_EXTENSIONS = new Set([
     '.json',
     '.svg',
     '.txt',
-    '.xml',
-    // DeepFilterNet's 14MB runtime shrinks to under a third
-    '.wasm'
+    '.xml'
 ]);
 
 // Below this, the ~20 bytes of container overhead and the extra file on disk

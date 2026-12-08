@@ -13,7 +13,8 @@ class NoiseGateProcessor extends AudioWorkletProcessor {
     // smooth gain envelope to avoid hard cuts / clicks
     this.currentGain = 1.0;
     this.targetGain = 1.0;
-    // fade speed per sample (~5ms attack, ~20ms release)
+    // fade speed per sample (~5ms attack, ~20ms release), from the
+    // context's sampleRate
     this.attackCoeff = 1.0 - Math.exp(-1.0 / (0.005 * sampleRate));
     this.releaseCoeff = 1.0 - Math.exp(-1.0 / (0.02 * sampleRate));
 

@@ -17,11 +17,6 @@ import {
     clampMicrophoneDecibels
 } from '@/helpers/audio-gate';
 import {
-    createDeepFilterNetWorkletNode,
-    getDeepFilterNetWorkletAvailabilitySnapshot,
-    markDeepFilterNetWorkletUnavailable
-} from '@/helpers/audio-worklet/deepfilternet-worklet';
-import {
     createNoiseGateWorkletNode,
     getNoiseGateWorkletAvailabilitySnapshot,
     markNoiseGateWorkletUnavailable,
@@ -317,8 +312,6 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
     const microphoneRNNoiseWorkletNodeRef = useRef<AudioWorkletNode | null>(
         null
     );
-    const microphoneDeepFilterNetWorkletNodeRef =
-        useRef<AudioWorkletNode | null>(null);
     const micMutedRef = useRef(ownVoiceState.micMuted);
 
     const syncTransmitMicrophoneTrackState = useCallback(() => {
@@ -334,11 +327,6 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
     }, []);
 
     const cleanupMicProcessingResources = useCallback(() => {
-        if (microphoneDeepFilterNetWorkletNodeRef.current) {
-            microphoneDeepFilterNetWorkletNodeRef.current.disconnect();
-            microphoneDeepFilterNetWorkletNodeRef.current = null;
-        }
-
         if (microphoneRNNoiseWorkletNodeRef.current) {
             microphoneRNNoiseWorkletNodeRef.current.port.postMessage({
                 type: 'cleanup'
@@ -399,17 +387,12 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
             const shouldUseNoiseGate = devices.noiseGateEnabled;
             const shouldUseRNNoise =
                 devices.noiseSuppressionMode === NoiseSuppressionMode.RNNOISE;
-            const shouldUseDeepFilterNet =
-                devices.noiseSuppressionMode ===
-                NoiseSuppressionMode.DEEPFILTERNET;
-            const advancedNsSelected =
-                shouldUseRNNoise || shouldUseDeepFilterNet;
 
             const hasSpecificMic =
                 !!devices.microphoneId && devices.microphoneId !== 'default';
 
             // One capture + processing chain. `allowAdvancedNs: false` is the
-            // retry after RNNoise/DeepFilterNet failed to come up.
+            // retry after RNNoise failed to come up.
             const openMic = async (allowAdvancedNs: boolean) => {
                 const noiseGateAvailability =
                     getNoiseGateWorkletAvailabilitySnapshot();
@@ -419,13 +402,6 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                     allowAdvancedNs &&
                     shouldUseRNNoise &&
                     rnnoiseAvailability.available;
-                const deepFilterNetAvailability =
-                    getDeepFilterNetWorkletAvailabilitySnapshot();
-                const useDeepFilterNet =
-                    allowAdvancedNs &&
-                    shouldUseDeepFilterNet &&
-                    deepFilterNetAvailability.available;
-                const useAdvancedNs = useRNNoise || useDeepFilterNet;
                 let advancedNsFailed = false;
 
                 const rawStream = await navigator.mediaDevices.getUserMedia({
@@ -435,13 +411,13 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             : undefined,
                         autoGainControl: devices.autoGainControl,
                         echoCancellation: devices.echoCancellation,
-                        // Browser-level suppression is off while an advanced
-                        // mode runs: stacking two denoisers produces speech
-                        // smear / musical-noise artifacts. An advanced mode that
-                        // is selected but cannot run falls back to the browser's,
-                        // so the mic is never left with no suppression at all.
-                        noiseSuppression: advancedNsSelected
-                            ? !useAdvancedNs
+                        // Browser-level suppression is off while RNNoise
+                        // runs: stacking two denoisers produces speech smear /
+                        // musical-noise artifacts. RNNoise selected but unable
+                        // to run falls back to the browser's, so the mic is
+                        // never left with no suppression at all.
+                        noiseSuppression: shouldUseRNNoise
+                            ? !useRNNoise
                             : devices.noiseSuppressionMode ===
                               NoiseSuppressionMode.BROWSER,
                         channelCount: 1
@@ -462,13 +438,12 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
 
                 const needsProcessing =
                     (shouldUseNoiseGate && noiseGateAvailability.available) ||
-                    useAdvancedNs;
+                    useRNNoise;
 
                 if (needsProcessing) {
                     let audioContext: AudioContext | null = null;
 
                     try {
-                        // RNNoise and DeepFilterNet both run at 48kHz
                         audioContext = new window.AudioContext({
                             sampleRate: 48000
                         });
@@ -479,7 +454,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
 
                         let currentNode: AudioNode = source;
 
-                        // RNNoise
+                        // RNNoise first
                         if (useRNNoise) {
                             try {
                                 const rnnoiseNode =
@@ -514,42 +489,6 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                                 '%c[RNNOISE] Unavailable skipping noise suppression:',
                                 'color: orange; font-weight: bold;',
                                 rnnoiseAvailability.reason
-                            );
-                        }
-
-                        // DeepFilterNet3
-                        if (useDeepFilterNet) {
-                            try {
-                                const deepFilterNetNode =
-                                    await createDeepFilterNetWorkletNode(
-                                        audioContext
-                                    );
-
-                                currentNode.connect(deepFilterNetNode);
-                                currentNode = deepFilterNetNode;
-                                microphoneDeepFilterNetWorkletNodeRef.current =
-                                    deepFilterNetNode;
-
-                                logVoice(
-                                    'DeepFilterNet initialized, noise suppression active.'
-                                );
-                            } catch (error) {
-                                logVoice(
-                                    'DeepFilterNet failed to initialize, noise suppression not active.',
-                                    error
-                                );
-                                markDeepFilterNetWorkletUnavailable(
-                                    'Failed to initialize the DeepFilterNet audio processor.'
-                                );
-                                advancedNsFailed = true;
-                            }
-                        } else if (
-                            shouldUseDeepFilterNet &&
-                            !deepFilterNetAvailability.available
-                        ) {
-                            logVoice(
-                                'DeepFilterNet unavailable, skipping noise suppression.',
-                                deepFilterNetAvailability.reason
                             );
                         }
 
@@ -610,16 +549,13 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             transmitTrack = processedTrack;
                             transmitStream = destination.stream;
                         } else {
-                            microphoneDeepFilterNetWorkletNodeRef.current?.disconnect();
-                            microphoneDeepFilterNetWorkletNodeRef.current =
-                                null;
                             microphoneRNNoiseWorkletNodeRef.current?.disconnect();
                             microphoneRNNoiseWorkletNodeRef.current = null;
                             microphoneNoiseGateWorkletNodeRef.current?.disconnect();
                             microphoneNoiseGateWorkletNodeRef.current = null;
                             void audioContext.close();
                             audioContext = null;
-                            advancedNsFailed = useAdvancedNs;
+                            advancedNsFailed = useRNNoise;
                             logVoice(
                                 'Audio processing produced no audio track, using raw mic stream'
                             );
@@ -629,7 +565,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             void audioContext.close();
                         }
 
-                        advancedNsFailed = useAdvancedNs;
+                        advancedNsFailed = useRNNoise;
                         logVoice(
                             'Failed to initialize audio processing pipeline, using raw mic stream',
                             { error }

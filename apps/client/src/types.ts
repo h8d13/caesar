@@ -23,8 +23,7 @@ export enum NoiseSuppressionMode {
     NONE = 'none',
     // the browser's own suppressor (getUserMedia noiseSuppression)
     BROWSER = 'browser',
-    RNNOISE = 'rnnoise',
-    DEEPFILTERNET = 'deepfilternet'
+    RNNOISE = 'rnnoise'
 }
 
 export type TDeviceSettings = {
