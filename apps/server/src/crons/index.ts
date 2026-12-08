@@ -16,9 +16,7 @@ const JOBS = [
 // each job runs once at boot, then on its interval
 const schedule = (job: () => Promise<void>, intervalMs: number) => {
   const run = () =>
-    job().catch((error) =>
-      logger.error(`[Crons] ${job.name} failed:`, error)
-    );
+    job().catch((error) => logger.error(`[Crons] ${job.name} failed:`, error));
 
   void run();
   setInterval(run, intervalMs).unref();
