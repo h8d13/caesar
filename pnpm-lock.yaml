@@ -221,8 +221,8 @@ catalogs:
       specifier: ^1.88.0
       version: 1.88.0
     mediasoup:
-      specifier: 3.33.0
-      version: 3.33.0
+      specifier: 3.34.0
+      version: 3.34.0
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -418,7 +418,7 @@ importers:
         version: 0.45.2
       mediasoup:
         specifier: 'catalog:'
-        version: 3.33.0
+        version: 3.34.0
     devDependencies:
       '@caesar/shared':
         specifier: workspace:*
@@ -501,7 +501,7 @@ importers:
         version: 26.6.11
       mediasoup:
         specifier: 'catalog:'
-        version: 3.33.0
+        version: 3.34.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -3316,8 +3316,8 @@ packages:
     resolution: {integrity: sha512-fkbw18+DHtImUT0GRq3z4U/MgtZ3Ry3G/bgEy4yp1tAGJ2gbm0kC0hATeDL+I5raFoLXisLrZ/u6uXL6PMLvrw==}
     engines: {node: '>=22'}
 
-  mediasoup@3.33.0:
-    resolution: {integrity: sha512-mtPmJ6MYjmWzykI6ktxYC4giVFDqDNljcLdKLMj0ik4TGNINL6p9FAZ7A260rJ93VXsWNeIQtEeaIfkNFkBEsQ==}
+  mediasoup@3.34.0:
+    resolution: {integrity: sha512-o/d1sbhYxMC54QcVS+5NhUfAzHYmk1YOBpa3QkjrvzJcpnds9GKQGxIl88sEoJBh4i3nujNe1O64rtTqH3aKWw==}
     engines: {node: '>=22'}
 
   mime-db@1.54.0:
@@ -6061,7 +6061,7 @@ snapshots:
       sdp-transform: 3.0.0
       supports-color: 11.0.0
 
-  mediasoup@3.33.0:
+  mediasoup@3.34.0:
     dependencies:
       debug: 4.4.3(supports-color@11.0.0)
       flatbuffers: 25.9.23
