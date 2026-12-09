@@ -17,7 +17,7 @@
     "magic": "vp fmt && vp lint --fix && pnpm check-types"
   },
   "devDependencies": {
-    "knip": "^6.52.0",
+    "knip": "^6.53.0",
     "vite-plus": "catalog:"
   }
 }
