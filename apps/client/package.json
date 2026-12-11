@@ -22,7 +22,7 @@
     "@reduxjs/toolkit": "^2.16.0",
     "@simplewebauthn/browser": "^14.0.0",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.7",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-emoji": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
