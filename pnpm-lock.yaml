@@ -197,10 +197,10 @@ catalogs:
       specifier: ^4.3.5
       version: 4.3.5
     '@trpc/client':
-      specifier: ^11.36.6
+      specifier: ^11.36.7
       version: 11.36.8
     '@trpc/server':
-      specifier: ^11.36.6
+      specifier: ^11.36.7
       version: 11.36.8
     '@types/node':
       specifier: ^26.6.11
