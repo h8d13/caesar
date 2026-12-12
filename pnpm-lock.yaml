@@ -198,10 +198,10 @@ catalogs:
       version: 4.3.5
     '@trpc/client':
       specifier: ^11.36.8
-      version: 11.36.9
+      version: 11.36.11
     '@trpc/server':
       specifier: ^11.36.8
-      version: 11.36.9
+      version: 11.36.11
     '@types/node':
       specifier: ^26.6.11
       version: 26.6.12
@@ -219,7 +219,7 @@ catalogs:
       version: 0.45.4
     lucide-react:
       specifier: ^1.89.0
-      version: 1.89.0
+      version: 1.90.0
     mediasoup:
       specifier: 3.34.1
       version: 3.34.1
@@ -324,7 +324,7 @@ importers:
         version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@trpc/client':
         specifier: 'catalog:'
-        version: 11.36.9(@trpc/server@11.36.9(@types/ws@8.18.2)(typescript@7.0.2))(typescript@7.0.2)
+        version: 11.36.11(@trpc/server@11.36.11(@types/ws@8.18.2)(typescript@7.0.2))(typescript@7.0.2)
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
@@ -342,7 +342,7 @@ importers:
         version: 6.1.12(@types/react@19.3.3)(react@19.3.1)
       lucide-react:
         specifier: 'catalog:'
-        version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
+        version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
       marked:
         specifier: ^18.4.1
         version: 18.4.1
@@ -428,7 +428,7 @@ importers:
         version: 14.2.0
       '@trpc/server':
         specifier: 'catalog:'
-        version: 11.36.9(@types/ws@8.18.2)(typescript@7.0.2)
+        version: 11.36.11(@types/ws@8.18.2)(typescript@7.0.2)
       '@types/ini':
         specifier: ^4.1.1
         version: 4.1.1
@@ -564,7 +564,7 @@ importers:
         version: 2.1.1
       lucide-react:
         specifier: 'catalog:'
-        version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
+        version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -2336,14 +2336,14 @@ packages:
       '@tiptap/core': 3.35.2
       '@tiptap/pm': 3.35.2
 
-  '@trpc/client@11.36.9':
-    resolution: {integrity: sha512-nt+1L0PgIqrR3D6G0ZPOKMNFMIxJCvW2MUTttN3cfsi5mSLcqHtZrLhTUnO5JfPJNL2ZjyHwGtQhQDInkyiOiA==}
+  '@trpc/client@11.36.11':
+    resolution: {integrity: sha512-0AlXvcgFi7tzdyw1RqUAeg2eDsIfo/j0tsyJdZD6zF4R9cFO6OZ4Lss+3WMxTQ2Rd6jWuMw8/BjWHOa97j9h/w==}
     peerDependencies:
-      '@trpc/server': 11.36.9
+      '@trpc/server': 11.36.11
       typescript: '>=5.7.2'
 
-  '@trpc/server@11.36.9':
-    resolution: {integrity: sha512-lT5sMYx6yBu1xDwAIVdJGMvNGv+BpkMqMq3k0i7dQZZZOiCd/qE6Etl3TQN7/YmAHw48uZWyyNA1wJJVRax/sA==}
+  '@trpc/server@11.36.11':
+    resolution: {integrity: sha512-fzxmPBheoblnRdTudr51CJBLiq2iYxpzZZ4wZ1IWzWTCohdlmCfpKZGBrPQ3VCVpbVSR+Pnn5hX0s3dVJb7+Ug==}
     peerDependencies:
       '@types/aws-lambda': '*'
       '@types/express': '*'
@@ -3062,8 +3062,8 @@ packages:
     resolution: {integrity: sha512-SITLc7UTDirSdgLGORrlmqjWLJtbtfIz/xO7DwVbJH3f0ds+NQok4ccl/WEzz49NSgiUlXf2wDW0+y5C+TO6EA==}
     engines: {node: '>=20'}
 
-  fast-equals@5.4.7:
-    resolution: {integrity: sha512-32wX5YDaEU+ItZrNqUCbvD4SlZmM4PDlMFy6Wr0KHKTuz3eU3Ux2+ywBmk6YxCSBVqjOT0GMnoiFhaVEGJhmCA==}
+  fast-equals@5.4.8:
+    resolution: {integrity: sha512-aQ2OHUgvlAydFy2mKLcUMWZNcFo4zUTBv2s+76hzCGfcYH0s+ZKEDUWTe21eEYBLlxbJBm8QOP77LV0YqZdNsg==}
     engines: {node: '>=6.0.0'}
 
   fd-package-json@2.0.0:
@@ -3186,8 +3186,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  js-base64@3.9.8:
-    resolution: {integrity: sha512-7NWSBPIxE0LY7ShjVwJYA2YnuzNghaxIj6S6hUbbAOqTf89Kp5UoJCVQ+3rKy1Wa+oK76bGtg/d8kgmTlXQtlw==}
+  js-base64@3.9.9:
+    resolution: {integrity: sha512-1kGGpOEYWVc1wsdmKxvIzfIjJYnA3guGURNove/82PeP2MqjPWEwH1xvfGNBlfXQnKZZ+BeHqr2zBxG3+omDGw==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -3291,8 +3291,8 @@ packages:
   linkifyjs@4.4.0:
     resolution: {integrity: sha512-InTexvtbai+2c+dEVGcc6O6P2DMVIiwD9a/i4zFroazOIYLOS6FSVmAJ7kFeumnCMx6/gQqNAkbUvgMubV4+MA==}
 
-  lucide-react@1.89.0:
-    resolution: {integrity: sha512-yBHSg1Axuap6ebaiCNd88ZRE8hEIGyRYiX/4WdXf4bTT5kx/OkDyoILBpB1HaNuA5YvrZXH3A42aeK85mAxV9A==}
+  lucide-react@1.90.0:
+    resolution: {integrity: sha512-XI8n7p0/a/mayznuOyYTGudRESzIJcjJfQkZw7/leue3gAjr7wQYcSNnrI1ZY05avg9c1mbyOm+JobTKmfq5nw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -4101,7 +4101,7 @@ snapshots:
     dependencies:
       '@libsql/core': 0.18.0
       '@libsql/hrana-client': 0.10.0
-      js-base64: 3.9.8
+      js-base64: 3.9.9
       libsql: 0.5.29
       promise-limit: 2.7.0
     transitivePeerDependencies:
@@ -4110,7 +4110,7 @@ snapshots:
 
   '@libsql/core@0.18.0':
     dependencies:
-      js-base64: 3.9.8
+      js-base64: 3.9.9
 
   '@libsql/darwin-arm64@0.5.29':
     optional: true
@@ -4121,7 +4121,7 @@ snapshots:
   '@libsql/hrana-client@0.10.0':
     dependencies:
       '@libsql/isomorphic-ws': 0.1.5
-      js-base64: 3.9.8
+      js-base64: 3.9.9
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -5307,7 +5307,7 @@ snapshots:
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
       '@types/use-sync-external-store': 0.0.6
-      fast-equals: 5.4.7
+      fast-equals: 5.4.8
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       use-sync-external-store: 1.7.0(react@19.3.1)
@@ -5350,12 +5350,12 @@ snapshots:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
 
-  '@trpc/client@11.36.9(@trpc/server@11.36.9(@types/ws@8.18.2)(typescript@7.0.2))(typescript@7.0.2)':
+  '@trpc/client@11.36.11(@trpc/server@11.36.11(@types/ws@8.18.2)(typescript@7.0.2))(typescript@7.0.2)':
     dependencies:
-      '@trpc/server': 11.36.9(@types/ws@8.18.2)(typescript@7.0.2)
+      '@trpc/server': 11.36.11(@types/ws@8.18.2)(typescript@7.0.2)
       typescript: 7.0.2
 
-  '@trpc/server@11.36.9(@types/ws@8.18.2)(typescript@7.0.2)':
+  '@trpc/server@11.36.11(@types/ws@8.18.2)(typescript@7.0.2)':
     dependencies:
       typescript: 7.0.2
     optionalDependencies:
@@ -5821,7 +5821,7 @@ snapshots:
     dependencies:
       '@lukeed/uuid': 2.0.1
 
-  fast-equals@5.4.7: {}
+  fast-equals@5.4.8: {}
 
   fd-package-json@2.0.0:
     dependencies:
@@ -5932,7 +5932,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  js-base64@3.9.8: {}
+  js-base64@3.9.9: {}
 
   js-tokens@4.0.0: {}
 
@@ -6037,7 +6037,7 @@ snapshots:
 
   linkifyjs@4.4.0: {}
 
-  lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1):
+  lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
