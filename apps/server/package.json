@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@caesar/shared": "workspace:*",
-    "@simplewebauthn/server": "^14.1.0",
+    "@simplewebauthn/server": "^14.2.0",
     "@trpc/server": "catalog:",
     "@types/ini": "^4.1.1",
     "@types/mime-types": "^3.0.1",

@@ -257,7 +257,7 @@ importers:
   .:
     devDependencies:
       knip:
-        specifier: ^6.53.0
+        specifier: ^6.54.0
         version: 6.55.0
       vite-plus:
         specifier: 'catalog:'
@@ -424,7 +424,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       '@simplewebauthn/server':
-        specifier: ^14.1.0
+        specifier: ^14.2.0
         version: 14.2.0
       '@trpc/server':
         specifier: 'catalog:'
