@@ -36,7 +36,7 @@
     "typescript": "catalog:",
     "vite-plus": "catalog:",
     "web-push": "^4.0.0",
-    "ws": "^8.23.1",
+    "ws": "^8.23.2",
     "zod": "^4.6.7"
   },
   "dependencies": {
