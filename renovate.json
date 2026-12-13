@@ -22,8 +22,9 @@
   "prHourlyLimit": 0,
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["at any time"],
-    "minimumReleaseAge": null
+    "schedule": ["before 6am on monday"],
+    "minimumReleaseAge": null,
+    "rebaseWhen": "behind-base-branch"
   },
   "packageRules": [
     {
