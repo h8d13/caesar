@@ -164,13 +164,6 @@
       "breakpoints": true
     },
     {
-      "idx": 23,
-      "version": "6",
-      "when": 1780221022853,
-      "tag": "0023_prediction_pools",
-      "breakpoints": true
-    },
-    {
       "idx": 24,
       "version": "6",
       "when": 1780307422853,
@@ -245,6 +238,13 @@
       "version": "6",
       "when": 1792047600000,
       "tag": "0034_channel_type_dm",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1792051200000,
+      "tag": "0035_drop_prediction_pools",
       "breakpoints": true
     }
   ]
