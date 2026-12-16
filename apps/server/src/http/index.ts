@@ -89,8 +89,7 @@ const createHttpServer = async (port: number = config.server.port) => {
         );
         res.setHeader('Content-Security-Policy', CSP);
         // Restrict powerful features. caesar uses mic + cam + screen
-        // capture; everything else is explicitly denied so nested iframes
-        // (e.g. the youtube embed) can't request them.
+        // capture; everything else is explicitly denied.
         res.setHeader(
           'Permissions-Policy',
           'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), midi=()'

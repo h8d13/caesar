@@ -20,7 +20,7 @@ const weigh = (layer: Layer): number => {
 };
 
 // One server-wide board, opened from the activities menu. In memory only:
-// like the watch party it resets on restart, nothing is written to the db.
+// it resets on restart, nothing is written to the db.
 class WhiteboardRuntime {
   private layers: Map<string, Layer> = new Map();
   private layerIds: string[] = [];

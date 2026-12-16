@@ -14,8 +14,6 @@
 - `GIPHY` support
 - Add support for YT shorts / lives / etc. to preview
 - Add ability to mention channels using `#` and `@` for user mentions + notifications
-- Watch party: share a YouTube stream synced live to every connected client
-  - Prediction pools: stake social credit on outcomes; optional timed challenge
 - Casino and hookers
   - Reset balances, fixed roulette odds
 - Image statuses 24h story style

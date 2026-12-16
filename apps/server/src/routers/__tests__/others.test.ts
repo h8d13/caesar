@@ -216,12 +216,6 @@ describe('others router', () => {
     await expect(caller.roulette.getState()).rejects.toThrow(
       'Activities are disabled on this server'
     );
-    await expect(caller.watchParty.getState()).rejects.toThrow(
-      'Activities are disabled on this server'
-    );
-    await expect(caller.prediction.getState()).rejects.toThrow(
-      'Activities are disabled on this server'
-    );
     await expect(caller.whiteboard.getState()).rejects.toThrow(
       'Activities are disabled on this server'
     );

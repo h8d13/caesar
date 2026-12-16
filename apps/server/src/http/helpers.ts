@@ -141,7 +141,8 @@ const buildCsp = (nonce?: string): string => {
     "connect-src 'self' https://api.giphy.com",
     "media-src 'self' blob:",
     "font-src 'self'",
-    'frame-src https://www.youtube-nocookie.com',
+    // nothing is framed; without this, frames fall back to default-src 'self'
+    "frame-src 'none'",
     "frame-ancestors 'none'",
     // not covered by default-src: an injected <base> would re-point every
     // relative URL, a <form> could post anywhere, <object> loads plugins
