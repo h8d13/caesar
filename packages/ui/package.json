@@ -36,7 +36,7 @@
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-colorful": "^5.9.0",
-    "react-day-picker": "^10.0.2",
+    "react-day-picker": "^10.0.3",
     "react-dom": "catalog:",
     "sonner": "catalog:",
     "tailwind-merge": "catalog:",
