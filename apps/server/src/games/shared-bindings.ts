@@ -25,7 +25,7 @@ const assertActivitiesEnabled = async (): Promise<void> => {
 };
 
 // Activities-gated equivalent of protectedProcedure. Used by every game
-// and watch-party router so flipping settings.activitiesEnabled off blocks
+// and activity router so flipping settings.activitiesEnabled off blocks
 // every entry point (queries, mutations, subscriptions) in one swap.
 // Standalone `assertActivitiesEnabled()` stays exported for non-game routes
 // that touch game data (bank balance, game history).
@@ -39,7 +39,7 @@ const activitiesProcedure = protectedProcedure.use(
 // Per-user serialization for check-then-debit paths. Reading the balance
 // and inserting the debit are separate awaits, so parallel bets (same game
 // or across games) could all pass the check and overdraw. One map shared by
-// every game and the prediction pool closes that across all of them.
+// every game closes that across all of them.
 const balanceLocks = new Map<number, Promise<unknown>>();
 
 const withBalanceLock = async <T>(

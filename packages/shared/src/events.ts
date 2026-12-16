@@ -71,10 +71,7 @@ export enum ServerEvents {
   TEMP_ROOM_PARTICIPANTS = 'tempRoomParticipants',
   // a room opened, closed, or its occupants changed: whoever lists it
   // (its creator, MANAGE_TEMP_ROOMS holders) refetches
-  TEMP_ROOMS_CHANGED = 'tempRoomsChanged',
-
-  WATCH_PARTY_UPDATE = 'watchPartyUpdate',
-  PREDICTION_POOL_UPDATE = 'predictionPoolUpdate'
+  TEMP_ROOMS_CHANGED = 'tempRoomsChanged'
 }
 
 export type TNewMessage = {

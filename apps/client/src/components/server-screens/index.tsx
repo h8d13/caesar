@@ -26,9 +26,6 @@ const ScreensMap = {
     [ServerScreen.GAMES]: lazy(() =>
         import('./games').then((m) => ({ default: m.Games }))
     ),
-    [ServerScreen.WATCH_PARTY]: lazy(() =>
-        import('./watch-party').then((m) => ({ default: m.WatchParty }))
-    ),
     [ServerScreen.WHITEBOARD]: lazy(() =>
         import('./whiteboard').then((m) => ({ default: m.Whiteboard }))
     )

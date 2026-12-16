@@ -27,7 +27,6 @@ import {
     Headphones,
     Mic,
     MicOff,
-    MonitorPlay,
     PenTool,
     Rocket,
     Settings,
@@ -72,13 +71,6 @@ const UserControl = memo(() => {
             icon: Dices,
             enabled: activitiesEnabled,
             onSelect: () => openServerScreen(ServerScreen.GAMES)
-        },
-        {
-            id: 'watch-party',
-            label: 'Watch party',
-            icon: MonitorPlay,
-            enabled: activitiesEnabled,
-            onSelect: () => openServerScreen(ServerScreen.WATCH_PARTY)
         },
         {
             id: 'whiteboard',
