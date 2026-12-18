@@ -26,6 +26,6 @@
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "linkify-it": "^6.1.0"
+    "linkify-it": "^6.1.2"
   }
 }
