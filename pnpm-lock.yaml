@@ -221,8 +221,8 @@ catalogs:
       specifier: ^1.94.0
       version: 1.94.0
     mediasoup:
-      specifier: 3.34.1
-      version: 3.34.1
+      specifier: 3.40.0
+      version: 3.40.0
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -418,7 +418,7 @@ importers:
         version: 0.45.3
       mediasoup:
         specifier: 'catalog:'
-        version: 3.34.1
+        version: 3.40.0
     devDependencies:
       '@caesar/shared':
         specifier: workspace:*
@@ -501,7 +501,7 @@ importers:
         version: 26.6.12
       mediasoup:
         specifier: 'catalog:'
-        version: 3.34.1
+        version: 3.40.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -3322,9 +3322,9 @@ packages:
     resolution: {integrity: sha512-rpXqXZPNcysusbEMNt0PFK86liLOs4N1j6WbSLkd3sqv3Uss6o0KJSwN/Lk7v1/FsAfuFJ7+7nFgmJ7yqDMA+g==}
     engines: {node: '>=22.12'}
 
-  mediasoup@3.34.1:
-    resolution: {integrity: sha512-3BwEdLNcqIiOSFlsk/FBSnHZRScUAw1KR/sIEOtuvwsRuvLr1nmyM09XDNqXu2rf7CXYxzWRwHtf3IYH4A4hTQ==}
-    engines: {node: '>=22'}
+  mediasoup@3.40.0:
+    resolution: {integrity: sha512-jZpMM1dg3bn0D+igdyC6oALRvn3UvGiyiuXgQ0acoEzqMV7i7CwrooDTCJH2R2RwmQt4HYzpQhhMD02+Il+ZXw==}
+    engines: {node: '>=22.12'}
 
   mime-db@1.54.0:
     resolution: {integrity: sha512-aU5EJuIN2WDemCcAp2vFBfp/m4EAhWJnUNSSw0ixs7/kXbd6Pg64EmwJkNdFhB8aWt1sH2CTXrLxo/iAGV3oPQ==}
@@ -6069,7 +6069,7 @@ snapshots:
       sdp-transform: 3.0.0
       supports-color: 11.0.0
 
-  mediasoup@3.34.1:
+  mediasoup@3.40.0:
     dependencies:
       debug: 4.4.3(supports-color@11.0.0)
       flatbuffers: 25.9.23
