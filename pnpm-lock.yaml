@@ -499,9 +499,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      mediasoup:
-        specifier: 'catalog:'
-        version: 3.40.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

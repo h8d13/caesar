@@ -1,9 +1,3 @@
-import type {
-  DtlsParameters,
-  IceCandidate,
-  IceParameters
-} from 'mediasoup/types';
-
 export type TVoiceUserState = {
   micMuted: boolean;
   soundMuted: boolean;
@@ -21,11 +15,41 @@ export type TChannelState = {
   activeSince: number | null;
 };
 
+// wire format of the WebRTC transport parameters the server hands to the client
+// declared here instead of imported from mediasoup so the server (mediasoup) and
+// the client (mediasoup-client) can drift without breaking each other's types
+export type TIceParameters = {
+  usernameFragment: string;
+  password: string;
+  iceLite: boolean;
+};
+
+export type TIceCandidate = {
+  foundation: string;
+  priority: number;
+  address: string;
+  // deprecated alias of address: mediasoup no longer sends it, mediasoup-client
+  // still declares it as required
+  ip: string;
+  protocol: 'udp' | 'tcp';
+  port: number;
+  type: 'host';
+  tcpType?: 'passive';
+};
+
+export type TDtlsParameters = {
+  role?: 'auto' | 'client' | 'server';
+  fingerprints: {
+    algorithm: 'sha-1' | 'sha-224' | 'sha-256' | 'sha-384' | 'sha-512';
+    value: string;
+  }[];
+};
+
 export type TTransportParams = {
   id: string;
-  iceParameters: IceParameters;
-  iceCandidates: IceCandidate[];
-  dtlsParameters: DtlsParameters;
+  iceParameters: TIceParameters;
+  iceCandidates: TIceCandidate[];
+  dtlsParameters: TDtlsParameters;
 };
 
 export type TPublicVoiceChannelState = {
