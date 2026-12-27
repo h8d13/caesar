@@ -395,7 +395,10 @@ class VoiceRuntime {
     const params: TTransportParams = {
       id: transport.id,
       iceParameters: transport.iceParameters,
-      iceCandidates: transport.iceCandidates,
+      iceCandidates: transport.iceCandidates.map((candidate) => ({
+        ...candidate,
+        ip: candidate.address
+      })),
       dtlsParameters: transport.dtlsParameters
     };
 
