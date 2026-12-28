@@ -742,21 +742,25 @@ describe('channels router', () => {
   test('should create channel with incrementing position', async () => {
     const { caller } = await initTest();
 
-    await caller.channels.add({
+    const firstChannelId = await caller.channels.add({
       type: ChannelType.TEXT,
       name: 'first-channel',
       categoryId: 1
     });
 
-    const firstChannel = await caller.channels.get({ channelId: 3 });
+    const firstChannel = await caller.channels.get({
+      channelId: firstChannelId
+    });
 
-    await caller.channels.add({
+    const secondChannelId = await caller.channels.add({
       type: ChannelType.TEXT,
       name: 'second-channel',
       categoryId: 1
     });
 
-    const secondChannel = await caller.channels.get({ channelId: 4 });
+    const secondChannel = await caller.channels.get({
+      channelId: secondChannelId
+    });
 
     expect(secondChannel.position).toBeGreaterThan(firstChannel.position);
   });
@@ -1233,5 +1237,47 @@ describe('channels router', () => {
     await expect(
       mod.channels.getPermissions({ channelId })
     ).resolves.toBeDefined();
+  });
+
+  test('managing a private channel requires seeing it', async () => {
+    const { caller: owner } = await initTest(1);
+    const channelId = await owner.channels.add({
+      type: ChannelType.TEXT,
+      name: 'mgmt-hidden',
+      categoryId: 1
+    });
+
+    await owner.channels.update({
+      channelId,
+      name: 'mgmt-hidden',
+      private: true
+    });
+
+    const { caller: mod } = await makeModerator(owner, [
+      Permission.MANAGE_CHANNELS
+    ]);
+
+    // the row carries the channel's fileAccessToken
+    await expect(mod.channels.get({ channelId })).rejects.toThrow(
+      'Insufficient channel permissions'
+    );
+    await expect(
+      mod.channels.update({ channelId, name: 'mgmt-open', private: false })
+    ).rejects.toThrow('Insufficient channel permissions');
+    await expect(
+      mod.channels.rotateFileAccessToken({ channelId })
+    ).rejects.toThrow('Insufficient channel permissions');
+    await expect(mod.channels.delete({ channelId })).rejects.toThrow(
+      'Insufficient channel permissions'
+    );
+
+    await owner.channels.updatePermissions({
+      channelId,
+      userId: 2,
+      permissions: [ChannelPermission.VIEW_CHANNEL]
+    });
+
+    await expect(mod.channels.get({ channelId })).resolves.toBeDefined();
+    await mod.channels.delete({ channelId });
   });
 });
