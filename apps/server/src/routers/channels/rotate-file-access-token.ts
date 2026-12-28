@@ -2,6 +2,7 @@ import { ChannelType, ActivityLogType, Permission } from '@caesar/shared';
 import { channels } from '@caesar/shared/db/schema';
 import { db } from '@server/db';
 import { getChannelByIdOrThrow } from '@server/db/queries/channels';
+import { assertCanManageChannel } from '@server/helpers/assert-channel-access';
 import { enqueueActivityLog } from '@server/queues/activity-log';
 import { invariant } from '@server/utils/invariant';
 import { protectedProcedure } from '@server/utils/trpc';
@@ -25,6 +26,8 @@ const rotateFileAccessTokenRoute = protectedProcedure
       code: 'FORBIDDEN',
       message: 'Only text channels have a file access token to rotate'
     });
+
+    await assertCanManageChannel(ctx, input.channelId);
 
     const newToken = randomUUIDv7();
 

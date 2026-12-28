@@ -3,6 +3,7 @@ import { channels } from '@caesar/shared/db/schema';
 import { db } from '@server/db';
 import { publishChannel } from '@server/db/publishers';
 import { isDirectMessageChannel } from '@server/db/queries/dms';
+import { assertCanManageChannel } from '@server/helpers/assert-channel-access';
 import { enqueueActivityLog } from '@server/queues/activity-log';
 import { sweepVoiceAccess } from '@server/runtimes/voice-access';
 import { invariant } from '@server/utils/invariant';
@@ -28,6 +29,8 @@ const updateChannelRoute = protectedProcedure
       code: 'FORBIDDEN',
       message: 'Cannot update DM channels'
     });
+
+    await assertCanManageChannel(ctx, input.channelId);
 
     const oldChannel = await db
       .select({ private: channels.private })
