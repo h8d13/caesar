@@ -32,6 +32,11 @@ Real domain, firewall, updates: [Guide](https://github.com/h8d13/caesar/wiki/Gui
 
 - https://github.com/h8d13/caesar/wiki
 
+(You can also clone it, if you prefer!)
+```shell
+git clone https://github.com/h8d13/caesar.wiki.git
+```
+
 ## Stack
 
 - https://viteplus.dev/guide
