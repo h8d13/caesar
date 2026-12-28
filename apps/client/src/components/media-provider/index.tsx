@@ -14,7 +14,8 @@ import { useOwnVoiceState } from '@/features/server/voice/hooks';
 import {
     MICROPHONE_GATE_CLOSE_HOLD_MS,
     MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
-    clampMicrophoneDecibels
+    clampMicrophoneDecibels,
+    getValidAudioBitrateKbps
 } from '@/helpers/audio-gate';
 import {
     createNoiseGateWorkletNode,
@@ -420,7 +421,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             ? !useRNNoise
                             : devices.noiseSuppressionMode ===
                               NoiseSuppressionMode.BROWSER,
-                        channelCount: 1
+                        channelCount: devices.stereoInput ? 2 : 1
                     },
                     video: false
                 });
@@ -625,11 +626,14 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                         // replaceTrack must not fight it.
                         disableTrackOnPause: false,
                         codecOptions: {
-                            opusStereo: false,
+                            opusStereo: devices.stereoInput,
                             opusFec: true,
                             opusDtx: false,
                             opusMaxPlaybackRate: 48000,
-                            opusMaxAverageBitrate: 128000
+                            opusMaxAverageBitrate:
+                                getValidAudioBitrateKbps(
+                                    devices.microphoneBitrate
+                                ) * 1000
                         },
                         appData: { kind: StreamKind.AUDIO }
                     });
@@ -684,7 +688,9 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
         devices.echoCancellation,
         devices.noiseGateEnabled,
         devices.noiseGateThresholdDb,
-        devices.noiseSuppressionMode
+        devices.noiseSuppressionMode,
+        devices.stereoInput,
+        devices.microphoneBitrate
     ]);
 
     const startWebcamStream = useCallback(async () => {
@@ -1009,7 +1015,10 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             opusFec: true,
                             opusDtx: false,
                             opusMaxPlaybackRate: 48000,
-                            opusMaxAverageBitrate: 128000
+                            opusMaxAverageBitrate:
+                                getValidAudioBitrateKbps(
+                                    devices.screenAudioBitrate
+                                ) * 1000
                         },
                         appData: { kind: StreamKind.SCREEN_AUDIO }
                     });
@@ -1074,6 +1083,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
         devices.screenFramerate,
         devices.screenCodec,
         devices.screenBitrate,
+        devices.screenAudioBitrate,
         devices.simulcastEnabled
     ]);
 

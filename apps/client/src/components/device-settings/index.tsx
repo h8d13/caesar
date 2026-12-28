@@ -3,7 +3,11 @@ import { SettingsFooterActions } from '@/components/server-screens/settings-foot
 import { useCurrentVoiceChannelId } from '@/features/server/channels/hooks';
 import { usePublicServerSettings } from '@/features/server/hooks';
 import { leaveVoice } from '@/features/server/voice/actions';
-import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
+import {
+    AUDIO_BITRATES_KBPS,
+    getValidAudioBitrateKbps,
+    MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+} from '@/helpers/audio-gate';
 import {
     getNoiseGateWorkletAvailabilitySnapshot,
     subscribeNoiseGateWorkletAvailability
@@ -285,7 +289,50 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                         }
                                     />
                                 </Group>
+
+                                <Group label="Stereo input">
+                                    <Switch
+                                        checked={values.stereoInput}
+                                        onCheckedChange={(checked) =>
+                                            onChange('stereoInput', checked)
+                                        }
+                                    />
+                                </Group>
                             </div>
+
+                            <Group label="Audio bitrate">
+                                <Select
+                                    value={String(
+                                        getValidAudioBitrateKbps(
+                                            values.microphoneBitrate
+                                        )
+                                    )}
+                                    onValueChange={(value) =>
+                                        onChange(
+                                            'microphoneBitrate',
+                                            Number(value)
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger className="w-full sm:w-40">
+                                        <SelectValue placeholder="Select bitrate" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            {AUDIO_BITRATES_KBPS.map(
+                                                (bitrate) => (
+                                                    <SelectItem
+                                                        key={bitrate}
+                                                        value={String(bitrate)}
+                                                    >
+                                                        {bitrate} kbps
+                                                    </SelectItem>
+                                                )
+                                            )}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            </Group>
 
                             <Group label="Noise suppression">
                                 <Select
@@ -668,6 +715,45 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                             </span>
                                         }
                                     />
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <span className="text-sm font-medium">
+                                        Audio Bitrate
+                                    </span>
+                                    <Select
+                                        value={String(
+                                            getValidAudioBitrateKbps(
+                                                values.screenAudioBitrate
+                                            )
+                                        )}
+                                        onValueChange={(value) =>
+                                            onChange(
+                                                'screenAudioBitrate',
+                                                Number(value)
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger className="w-full sm:w-40">
+                                            <SelectValue placeholder="Select bitrate" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {AUDIO_BITRATES_KBPS.map(
+                                                    (bitrate) => (
+                                                        <SelectItem
+                                                            key={bitrate}
+                                                            value={String(
+                                                                bitrate
+                                                            )}
+                                                        >
+                                                            {bitrate} kbps
+                                                        </SelectItem>
+                                                    )
+                                                )}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
 
                                 <span className="text-sm text-muted-foreground">

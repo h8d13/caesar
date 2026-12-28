@@ -1,4 +1,7 @@
-import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
+import {
+    DEFAULT_AUDIO_BITRATE_KBPS,
+    MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+} from '@/helpers/audio-gate';
 import {
     NoiseSuppressionMode,
     Resolution,
@@ -20,13 +23,16 @@ const DEFAULT_DEVICE_SETTINGS: TDeviceSettings = {
     noiseGateEnabled: true,
     noiseGateThresholdDb: MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
     noiseSuppressionMode: NoiseSuppressionMode.RNNOISE,
+    stereoInput: false,
+    microphoneBitrate: DEFAULT_AUDIO_BITRATE_KBPS,
     shareSystemAudio: true,
     mirrorOwnVideo: false,
     simulcastEnabled: true,
     screenResolution: Resolution['720p'],
     screenFramerate: 30,
     screenCodec: VideoCodec.AUTO,
-    screenBitrate: DEFAULT_BITRATE
+    screenBitrate: DEFAULT_BITRATE,
+    screenAudioBitrate: DEFAULT_AUDIO_BITRATE_KBPS
 };
 
 type TDevicesProvider = {
