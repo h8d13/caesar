@@ -8,13 +8,23 @@ const MICROPHONE_AUDIO_METER_WORKLET_NAME = 'caesar-audio-meter';
 const RNNOISE_WORKLET_NAME = 'caesar-rnnoise';
 // Opus targets offered for the microphone and for screen share audio
 const AUDIO_BITRATES_KBPS = [64, 96, 128, 192, 256, 320];
+// screen share audio is stereo (music, game sound)
 const DEFAULT_AUDIO_BITRATE_KBPS = 128;
+// mono speech is transparent well below this; a stereo mic gets the
+// stereo default
+const DEFAULT_MICROPHONE_BITRATE_KBPS = 64;
+
+const getDefaultMicrophoneBitrateKbps = (stereo: boolean) =>
+    stereo ? DEFAULT_AUDIO_BITRATE_KBPS : DEFAULT_MICROPHONE_BITRATE_KBPS;
 
 // saved settings from before the pickers, or edited by hand
-const getValidAudioBitrateKbps = (bitrate: number | undefined) =>
+const getValidAudioBitrateKbps = (
+    bitrate: number | undefined,
+    fallback = DEFAULT_AUDIO_BITRATE_KBPS
+) =>
     bitrate !== undefined && AUDIO_BITRATES_KBPS.includes(bitrate)
         ? bitrate
-        : DEFAULT_AUDIO_BITRATE_KBPS;
+        : fallback;
 
 const clampMicrophoneDecibels = (decibels: number) =>
     Math.max(
@@ -30,6 +40,8 @@ const microphoneDecibelsToPercent = (decibels: number) =>
 export {
     AUDIO_BITRATES_KBPS,
     DEFAULT_AUDIO_BITRATE_KBPS,
+    DEFAULT_MICROPHONE_BITRATE_KBPS,
+    getDefaultMicrophoneBitrateKbps,
     getValidAudioBitrateKbps,
     MICROPHONE_AUDIO_METER_WORKLET_NAME,
     MICROPHONE_GATE_CLOSE_HOLD_MS,

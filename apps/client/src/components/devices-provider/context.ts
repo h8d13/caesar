@@ -1,5 +1,6 @@
 import {
     DEFAULT_AUDIO_BITRATE_KBPS,
+    DEFAULT_MICROPHONE_BITRATE_KBPS,
     MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
 } from '@/helpers/audio-gate';
 import {
@@ -24,7 +25,7 @@ const DEFAULT_DEVICE_SETTINGS: TDeviceSettings = {
     noiseGateThresholdDb: MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
     noiseSuppressionMode: NoiseSuppressionMode.RNNOISE,
     stereoInput: false,
-    microphoneBitrate: DEFAULT_AUDIO_BITRATE_KBPS,
+    microphoneBitrate: DEFAULT_MICROPHONE_BITRATE_KBPS,
     shareSystemAudio: true,
     mirrorOwnVideo: false,
     simulcastEnabled: true,

@@ -5,6 +5,7 @@ import { usePublicServerSettings } from '@/features/server/hooks';
 import { leaveVoice } from '@/features/server/voice/actions';
 import {
     AUDIO_BITRATES_KBPS,
+    getDefaultMicrophoneBitrateKbps,
     getValidAudioBitrateKbps,
     MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
 } from '@/helpers/audio-gate';
@@ -300,20 +301,36 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                     />
                                 </Group>
 
-                                <Group
-                                    label="Stereo input"
-                                    description={
-                                        values.noiseSuppressionMode ===
-                                        NoiseSuppressionMode.DTLN
-                                            ? 'DTLN is mono: stereo input is ignored while it is selected.'
-                                            : undefined
-                                    }
-                                >
+                                <Group label="Stereo input">
                                     <Switch
-                                        checked={values.stereoInput}
-                                        onCheckedChange={(checked) =>
-                                            onChange('stereoInput', checked)
+                                        checked={
+                                            values.stereoInput &&
+                                            values.noiseSuppressionMode !==
+                                                NoiseSuppressionMode.DTLN
                                         }
+                                        disabled={
+                                            values.noiseSuppressionMode ===
+                                            NoiseSuppressionMode.DTLN
+                                        }
+                                        onCheckedChange={(checked) => {
+                                            onChange('stereoInput', checked);
+
+                                            // move the bitrate along with it,
+                                            // unless it was picked by hand
+                                            if (
+                                                values.microphoneBitrate ===
+                                                getDefaultMicrophoneBitrateKbps(
+                                                    !checked
+                                                )
+                                            ) {
+                                                onChange(
+                                                    'microphoneBitrate',
+                                                    getDefaultMicrophoneBitrateKbps(
+                                                        checked
+                                                    )
+                                                );
+                                            }
+                                        }}
                                     />
                                 </Group>
                             </div>
@@ -322,7 +339,10 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                 <Select
                                     value={String(
                                         getValidAudioBitrateKbps(
-                                            values.microphoneBitrate
+                                            values.microphoneBitrate,
+                                            getDefaultMicrophoneBitrateKbps(
+                                                values.stereoInput
+                                            )
                                         )
                                     )}
                                     onValueChange={(value) =>
@@ -757,7 +777,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
 
                                 <div className="flex flex-col gap-2">
                                     <span className="text-sm font-medium">
-                                        Audio Bitrate
+                                        Screen share audio bitrate
                                     </span>
                                     <Select
                                         value={String(

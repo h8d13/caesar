@@ -15,6 +15,7 @@ import {
     MICROPHONE_GATE_CLOSE_HOLD_MS,
     MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
     clampMicrophoneDecibels,
+    getDefaultMicrophoneBitrateKbps,
     getValidAudioBitrateKbps
 } from '@/helpers/audio-gate';
 import {
@@ -698,7 +699,8 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             opusMaxPlaybackRate: 48000,
                             opusMaxAverageBitrate:
                                 getValidAudioBitrateKbps(
-                                    devices.microphoneBitrate
+                                    devices.microphoneBitrate,
+                                    getDefaultMicrophoneBitrateKbps(stereo)
                                 ) * 1000
                         },
                         appData: { kind: StreamKind.AUDIO }
