@@ -5,6 +5,7 @@ import {
 } from '@caesar/shared';
 import { getChannelAccessRow } from '@server/db/queries/channels';
 import { assertDmChannel } from '@server/db/queries/dms';
+import { invariant } from '@server/utils/invariant';
 import type { Context } from '@server/utils/trpc';
 
 // Reads the channel row once and hands it to both checks, then returns it so
@@ -38,4 +39,27 @@ const assertChannelAccess = async (
   return channel;
 };
 
-export { assertChannelAccess };
+// For the MANAGE_CHANNELS routes: the server permission alone must not reach
+// a private channel (or a DM) the actor cannot see. Unlike the check above, a
+// missing channel is NOT_FOUND here, which is what those routes report.
+const assertCanManageChannel = async (ctx: Context, channelId: number) => {
+  const channel = await getChannelAccessRow(channelId);
+
+  invariant(channel, {
+    code: 'NOT_FOUND',
+    message: 'Channel not found'
+  });
+
+  const isDmParticipant = await assertDmChannel(
+    channelId,
+    ctx.userId,
+    channel.type === ChannelType.DM
+  );
+
+  await ctx.needsChannelPermission(channelId, ChannelPermission.VIEW_CHANNEL, {
+    channel,
+    isDmParticipant
+  });
+};
+
+export { assertCanManageChannel, assertChannelAccess };

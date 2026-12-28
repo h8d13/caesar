@@ -3,6 +3,7 @@ import { channels } from '@caesar/shared/db/schema';
 import { db } from '@server/db';
 import { publishChannel } from '@server/db/publishers';
 import { isDirectMessageChannel } from '@server/db/queries/dms';
+import { assertCanManageChannel } from '@server/helpers/assert-channel-access';
 import { enqueueActivityLog } from '@server/queues/activity-log';
 import { VoiceRuntime } from '@server/runtimes/voice';
 import { invariant } from '@server/utils/invariant';
@@ -25,6 +26,8 @@ const deleteChannelRoute = protectedProcedure
       code: 'FORBIDDEN',
       message: 'Cannot delete DM channels'
     });
+
+    await assertCanManageChannel(ctx, input.channelId);
 
     const removedChannel = await db
       .delete(channels)
