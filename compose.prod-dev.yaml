@@ -50,6 +50,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # Caddy also listens on :80 inside the container (HTTP -> HTTPS
+    # redirect); not published, so rootless engines need no host sysctl.
+    cap_add:
+      - NET_BIND_SERVICE
     ports:
       - "8443:8443/tcp"
       - "8443:8443/udp" # HTTP/3
