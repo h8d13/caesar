@@ -375,4 +375,38 @@ describe('roles router', () => {
       'You cannot grant permissions you do not have.'
     );
   });
+
+  test('should refuse deleting or stripping a role above the moderator', async () => {
+    const { caller: owner } = await initTest();
+    const adminRoleId = await owner.roles.add();
+    const admin = {
+      roleId: adminRoleId,
+      name: 'Admin',
+      color: '#654321',
+      storageQuotaOverrideEnabled: false,
+      storageSpaceQuota: 0
+    };
+
+    await owner.roles.update({
+      ...admin,
+      permissions: [Permission.MANAGE_ROLES, Permission.MANAGE_USERS]
+    });
+
+    const { caller: mod } = await makeModerator(owner, [
+      Permission.MANAGE_ROLES
+    ]);
+
+    await expect(mod.roles.delete({ roleId: adminRoleId })).rejects.toThrow(
+      'You cannot delete a role with permissions you do not have.'
+    );
+    await expect(
+      mod.roles.update({ ...admin, permissions: [Permission.MANAGE_ROLES] })
+    ).rejects.toThrow('You cannot remove permissions you do not have.');
+
+    // a permission the moderator holds is theirs to remove
+    await mod.roles.update({
+      ...admin,
+      permissions: [Permission.MANAGE_USERS]
+    });
+  });
 });
