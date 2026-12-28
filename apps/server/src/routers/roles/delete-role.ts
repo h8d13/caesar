@@ -5,6 +5,7 @@ import { fallbackUsersToDefaultRole } from '@server/db/mutations/users';
 import { publishRole } from '@server/db/publishers';
 import { getRole } from '@server/db/queries/roles';
 import { enqueueActivityLog } from '@server/queues/activity-log';
+import { canGrantPermissions } from '@server/routers/users/assert-can-assign-role';
 import { sweepVoiceAccess } from '@server/runtimes/voice-access';
 import { invariant } from '@server/utils/invariant';
 import { protectedProcedure } from '@server/utils/trpc';
@@ -33,6 +34,10 @@ const deleteRoleRoute = protectedProcedure
     invariant(!role.isDefault, {
       code: 'FORBIDDEN',
       message: 'Cannot delete the default role'
+    });
+    invariant(await canGrantPermissions(ctx.userId, role.permissions), {
+      code: 'FORBIDDEN',
+      message: 'You cannot delete a role with permissions you do not have.'
     });
 
     await fallbackUsersToDefaultRole(role.id);

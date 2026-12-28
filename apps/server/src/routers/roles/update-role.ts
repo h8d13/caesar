@@ -11,7 +11,10 @@ import { syncRolePermissions } from '@server/db/mutations/roles';
 import { publishRole } from '@server/db/publishers';
 import { getRole } from '@server/db/queries/roles';
 import { enqueueActivityLog } from '@server/queues/activity-log';
-import { assertCanGrantPermissions } from '@server/routers/users/assert-can-assign-role';
+import {
+  assertCanGrantPermissions,
+  canGrantPermissions
+} from '@server/routers/users/assert-can-assign-role';
 import { assertCanModifyOwnerRole } from '@server/routers/users/assert-can-modify-owner-role';
 import { sweepVoiceAccess } from '@server/runtimes/voice-access';
 import { invariant } from '@server/utils/invariant';
@@ -43,13 +46,22 @@ const updateRoleRoute = protectedProcedure
 
     invariant(currentRole, { code: 'NOT_FOUND', message: 'Role not found' });
 
-    // Only newly added permissions count as a grant: an actor may still
-    // strip permissions it doesn't hold from a role (demoting is safe).
+    // An actor may only change permissions it holds itself, in either
+    // direction: adding one is a grant, and removing one would let a role
+    // manager demote roles above its own.
     const addedPermissions = input.permissions.filter(
       (permission) => !currentRole.permissions.includes(permission)
     );
+    const removedPermissions = currentRole.permissions.filter(
+      (permission) => !input.permissions.includes(permission)
+    );
 
     await assertCanGrantPermissions(ctx.userId, addedPermissions);
+
+    invariant(await canGrantPermissions(ctx.userId, removedPermissions), {
+      code: 'FORBIDDEN',
+      message: 'You cannot remove permissions you do not have.'
+    });
 
     const updatedRole = await db.transaction(async (tx) => {
       const role = await tx
