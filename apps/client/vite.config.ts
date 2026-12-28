@@ -42,6 +42,11 @@ export default defineConfig(({ command }) => ({
             '/proxy': 'http://localhost:4991'
         }
     },
+    test: {
+        // Node's built-in localStorage warns on first access without a
+        // --localstorage-file; tests want it undefined, as in older Node
+        execArgv: ['--no-experimental-webstorage']
+    },
     assetsInclude: ['**/*.wasm'],
     build: {
         target: 'esnext',
