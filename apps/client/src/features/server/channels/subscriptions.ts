@@ -8,7 +8,8 @@ import {
     removeChannel,
     setChannelPermissions,
     setChannelReadState,
-    updateChannel
+    updateChannel,
+    watchPageVisibilityForReadState
 } from './actions';
 import { currentVoiceChannelIdSelector } from './selectors';
 
@@ -44,7 +45,8 @@ const subscribeToChannels = () => {
         ),
         onEvent('channels.onMention', channels.onMention, (data) =>
             addChannelUnreadMention(data.channelId)
-        )
+        ),
+        watchPageVisibilityForReadState()
     );
 };
 

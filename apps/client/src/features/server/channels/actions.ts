@@ -100,9 +100,12 @@ export const setChannelReadState = (
     // is open. selectedDmChannelId persists across panel close so the user
     // returns to the same conversation, but it must not suppress unread
     // updates while the user is back in the regular channel view.
+    // A hidden tab is not viewing anything: what arrives there stays unread
+    // until markViewedChannelsAsRead runs on the way back.
     const isViewingChannel =
-        selectedChannel === channelId ||
-        (dmsOpen && selectedDmChannel === channelId);
+        !document.hidden &&
+        (selectedChannel === channelId ||
+            (dmsOpen && selectedDmChannel === channelId));
 
     if (isViewingChannel) {
         actualCount = 0;
@@ -117,4 +120,34 @@ export const setChannelReadState = (
             count: actualCount
         })
     );
+};
+
+// The tab is visible again: whatever piled up in the channels on screen
+// while it was hidden has now been seen.
+const markViewedChannelsAsRead = () => {
+    if (document.hidden) return;
+
+    const state = store.getState();
+    const viewed = [
+        selectedChannelIdSelector(state),
+        dmsOpenSelector(state) ? selectedDmChannelIdSelector(state) : undefined
+    ];
+
+    for (const channelId of viewed) {
+        if (channelId === undefined) continue;
+        if (channelReadStateByIdSelector(state, channelId) === 0) continue;
+
+        setChannelReadState(channelId, { count: 0 });
+        notifyServerRead(channelId);
+    }
+};
+
+export const watchPageVisibilityForReadState = () => {
+    document.addEventListener('visibilitychange', markViewedChannelsAsRead);
+
+    return () =>
+        document.removeEventListener(
+            'visibilitychange',
+            markViewedChannelsAsRead
+        );
 };

@@ -147,7 +147,8 @@ export const addMessages = (
             }
         }
 
-        if (isChannelSelected && !isFromOwnUser) {
+        // a hidden tab reads nothing: the receipt goes out when it is back
+        if (isChannelSelected && !isWindowHidden && !isFromOwnUser) {
             const trpc = getTRPCClient();
 
             // fire-and-forget read receipt: log rejection so a broken
