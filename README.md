@@ -15,6 +15,19 @@
  ╚═════╝   ╚═╝  ╚═╝  ╚══════╝  ╚══════╝  ╚═╝  ╚═╝   ╚═╝  ╚═╝
 ```
 
+## Quick start
+
+```shell
+git clone https://github.com/h8d13/caesar.git && cd caesar
+docker compose up -d   # or: podman-compose up -d
+docker logs caesar     # first run prints useToken("...")
+```
+
+Open https://localhost (self-signed certificate), sign up, then paste the
+`useToken("...")` line in the DevTools console to become Owner.
+
+Real domain, firewall, updates: [Guide](https://github.com/h8d13/caesar/wiki/Guide).
+
 ## Wiki
 
 - https://github.com/h8d13/caesar/wiki
