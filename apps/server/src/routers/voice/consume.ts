@@ -49,7 +49,7 @@ const consumeRoute = voiceProcedure
 
     // Create paused so the SFU doesn't forward RTP before the client has
     // wired its receive consumer onto the transport. Client calls
-    // resumeConsumer (+ requestKeyFrame for SVC/simulcast) once ready;
+    // resumeConsumer (+ requestKeyFrame for video) once ready;
     // otherwise mid-GOP packets arrive without a keyframe and the
     // decoder shows black until the producer's next scheduled keyframe.
     const consumer = await userConsumerTransport.consume({
@@ -75,18 +75,11 @@ const consumeRoute = voiceProcedure
       });
     });
 
-    const qualityLayers =
-      consumer.type === 'simulcast'
-        ? ctx.voiceRuntime.getProducerQualityLayers(input.remoteId, input.kind)
-        : [];
-
     return {
       producerId: producer.id,
       consumerId: consumer.id,
       consumerKind: input.kind,
-      consumerRtpParameters: consumer.rtpParameters,
-      consumerType: consumer.type,
-      qualityLayers
+      consumerRtpParameters: consumer.rtpParameters
     };
   });
 

@@ -13,15 +13,7 @@ const produceRoute = voiceProcedure
     z.object({
       transportId: z.string(),
       kind: z.enum(StreamKind),
-      rtpParameters: z.any(),
-      qualityLayers: z
-        .array(
-          z.object({
-            spatialLayer: z.number().int().nonnegative(),
-            label: z.string().trim().min(1)
-          })
-        )
-        .optional()
+      rtpParameters: z.any()
     })
   )
   .mutation(async ({ input, ctx }) => {
@@ -62,12 +54,7 @@ const produceRoute = voiceProcedure
       appData: { kind: input.kind, userId: ctx.user.id }
     });
 
-    ctx.voiceRuntime.addProducer(
-      ctx.user.id,
-      input.kind,
-      producer,
-      input.qualityLayers
-    );
+    ctx.voiceRuntime.addProducer(ctx.user.id, input.kind, producer);
 
     ctx.pubsub.publish(ServerEvents.VOICE_NEW_PRODUCER, {
       channelId: ctx.voiceChannelId,

@@ -44,7 +44,6 @@ export type TDeviceSettings = {
     microphoneBitrate: number;
     shareSystemAudio: boolean;
     mirrorOwnVideo: boolean;
-    simulcastEnabled: boolean;
     screenResolution: Resolution;
     screenFramerate: number;
     screenCodec: VideoCodec;

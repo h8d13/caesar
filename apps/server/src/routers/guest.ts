@@ -21,7 +21,6 @@ import { pauseConsumerRoute } from './voice/pause-consumer';
 import { produceRoute } from './voice/produce';
 import { requestKeyFrameRoute } from './voice/request-keyframe';
 import { resumeConsumerRoute } from './voice/resume-consumer';
-import { setConsumerQualityRoute } from './voice/set-consumer-quality';
 import { updateVoiceStateRoute } from './voice/update-state';
 
 // Everything a guest socket can call. This list is the security boundary:
@@ -57,7 +56,6 @@ const guestRouter = t.router({
     onProducerClosed: onVoiceProducerClosedRoute,
     pauseConsumer: pauseConsumerRoute,
     resumeConsumer: resumeConsumerRoute,
-    setConsumerQuality: setConsumerQualityRoute,
     requestKeyFrame: requestKeyFrameRoute
   })
 });

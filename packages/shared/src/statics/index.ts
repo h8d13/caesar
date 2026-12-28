@@ -48,7 +48,7 @@ export enum DisconnectCode {
 export const DELETED_USER_IDENTITY_AND_NAME = '__deleted_user__';
 
 export const DEFAULT_BITRATE = 6000; // kbps, screen share
-export const DEFAULT_WEBCAM_BITRATE = 2500; // kbps, top simulcast/SVC layer
+export const DEFAULT_WEBCAM_BITRATE = 2500; // kbps
 
 // Password KDF, run client-side: priv = argon2id(password, sha256(identity))
 // is the E2EE key, and authKey = HKDF-SHA256(priv, AUTH_KEY_INFO) is what

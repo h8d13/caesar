@@ -76,7 +76,6 @@ describe('temp rooms', () => {
         'voice.produce',
         'voice.requestKeyFrame',
         'voice.resumeConsumer',
-        'voice.setConsumerQuality',
         'voice.updateState'
       ].sort()
     );

@@ -42,8 +42,7 @@ import { NoiseSuppressionMode, VideoCodec } from '@/types';
 import {
     DEFAULT_BITRATE,
     DEFAULT_WEBCAM_BITRATE,
-    StreamKind,
-    type TStreamQuality
+    StreamKind
 } from '@caesar/shared';
 import type {
     RtpCapabilities,
@@ -70,8 +69,7 @@ import { useVoiceHotkeys } from './hooks/use-voice-hotkeys';
 import { MediaControlProvider } from './media-control-provider';
 import { StreamPreviewUploader } from './stream-preview-uploader';
 
-// Encoding strategy:
-// VP9 / AV1 -> single encoding with no scalabilityMode, so the SFU sees a
+// One encoding per video stream with no scalabilityMode, so the SFU sees a
 // plain ("simple") stream and always forwards it. With temporal layers
 // (L1T3) the consumer is layered, and mediasoup only sends a layered
 // consumer what the viewer's bandwidth estimate covers. That estimate
@@ -79,90 +77,21 @@ import { StreamPreviewUploader } from './stream-preview-uploader';
 // a share started mid-call got no layer at all: black until the viewer
 // rejoined (a new transport starts from a high estimate). A simple stream
 // also gets the very first keyframe, where a layered one waits for the
-// next. The cost: no per-viewer frame rate reduction on a slow downlink.
-// VP8 / H264 -> 3-layer spatial simulcast (scaleResolutionDownBy 4/2/1)
-// with L1T3 each. SFU picks the right spatial layer per consumer with
-// no re-encode.
+// next. Lower quality is a sender choice: resolution and bitrate in
+// device settings.
 
-// Returns the codec the browser will actually use: intersection of
-// router caps and browser encoder support, in router preference order.
-// Prevents force-pinning VP9/AV1 when the browser lacks an encoder
-// (AV1 absent on Safari/Firefox; spotty in Chrome until libaom is
-// available; VP9 absent on Safari).
-const getEffectiveVideoCodec = (
-    routerCaps: RtpCapabilities | null | undefined
-): RtpCodecCapability | undefined => {
-    if (!routerCaps?.codecs) return undefined;
-    const senderCaps =
-        typeof RTCRtpSender !== 'undefined' &&
-        typeof RTCRtpSender.getCapabilities === 'function'
-            ? RTCRtpSender.getCapabilities('video')
-            : null;
-    const browserMimes = new Set(
-        (senderCaps?.codecs ?? []).map((c) => c.mimeType.toLowerCase())
-    );
-    // when getCapabilities is unavailable, fall back to first router codec
-    if (browserMimes.size === 0) {
-        return routerCaps.codecs.find((c) => c.kind === 'video');
-    }
-    return routerCaps.codecs.find(
-        (c) => c.kind === 'video' && browserMimes.has(c.mimeType.toLowerCase())
-    );
-};
-
-const isSingleEncodingMime = (mime: string | undefined): boolean =>
-    mime === 'video/vp9' || mime === 'video/av1';
-
-// Map producer encodings into the {spatialLayer,label} tuples the SFU and
-// viewer-side picker need. Spatial-layer index matches encoding index, so
-// passing the array preserves order and acts as the source of truth.
-const buildSpatialQualityLayers = (
-    encodings: ReturnType<typeof buildVideoEncodings>,
-    opts: { baseHeight: number }
-) =>
-    encodings.map((enc, idx) => {
-        const scale = enc.scaleResolutionDownBy ?? 1;
-        const h = Math.max(1, Math.round(opts.baseHeight / scale));
-        return { spatialLayer: idx, label: `${h}p` };
-    });
-
+// Codec: not forced; mediasoup-client picks the first router codec the
+// browser can encode (screen share may pin one from settings).
 const buildVideoEncodings = (opts: {
     maxBitrateBps: number;
-    isSingleEncoding: boolean;
     isScreenShare: boolean;
-}) => {
-    const { maxBitrateBps, isSingleEncoding, isScreenShare } = opts;
-    if (isSingleEncoding) {
-        return [
-            {
-                scaleResolutionDownBy: 1,
-                maxBitrate: maxBitrateBps,
-                ...(isScreenShare ? { dtx: true } : {})
-            }
-        ];
+}) => [
+    {
+        scaleResolutionDownBy: 1,
+        maxBitrate: opts.maxBitrateBps,
+        ...(opts.isScreenShare ? { dtx: true } : {})
     }
-    const ssExtras = isScreenShare ? { dtx: true } : {};
-    return [
-        {
-            scaleResolutionDownBy: 4,
-            maxBitrate: Math.max(150_000, Math.floor(maxBitrateBps / 10)),
-            scalabilityMode: 'L1T3',
-            ...ssExtras
-        },
-        {
-            scaleResolutionDownBy: 2,
-            maxBitrate: Math.max(500_000, Math.floor(maxBitrateBps / 3)),
-            scalabilityMode: 'L1T3',
-            ...ssExtras
-        },
-        {
-            scaleResolutionDownBy: 1,
-            maxBitrate: maxBitrateBps,
-            scalabilityMode: 'L1T3',
-            ...ssExtras
-        }
-    ];
-};
+];
 
 // Helpers below hold what the React Compiler cannot lower inside a
 // component: `throw` within `try`, and dynamic `import()`.
@@ -251,55 +180,12 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
         consumeExistingProducers,
         cleanupTransports,
         getConsumerCodec,
-        isSimulcastConsumer,
-        getStreamQualityLayers,
         pauseConsumer,
         resumeConsumer
     } = useTransports({
         addRemoteUserStream,
         removeRemoteUserStream
     });
-
-    // Per-stream viewer-side quality picker state, keyed by remoteId-kind.
-    // Auto = SFU default per-consumer bandwidth adaptation. Layer = pin a
-    // specific spatial layer. Server enforces validity against the
-    // producer's published layers; bogus values 400 from set-consumer-quality.
-    const [streamQualities, setStreamQualities] = useState<
-        Record<string, TStreamQuality>
-    >({});
-
-    const qualityKey = useCallback(
-        (remoteId: number, kind: StreamKind) => `${remoteId}-${kind}`,
-        []
-    );
-
-    const getStreamQuality = useCallback(
-        (remoteId: number, kind: StreamKind): TStreamQuality =>
-            streamQualities[qualityKey(remoteId, kind)] ?? { mode: 'auto' },
-        [streamQualities, qualityKey]
-    );
-
-    const setStreamQuality = useCallback(
-        (remoteId: number, kind: StreamKind, quality: TStreamQuality) => {
-            const key = qualityKey(remoteId, kind);
-            setStreamQualities((prev) => ({ ...prev, [key]: quality }));
-            // Only video-kind consumers support setPreferredLayers; the
-            // server route enforces this too, but skip the round-trip.
-            if (kind !== StreamKind.VIDEO && kind !== StreamKind.SCREEN) {
-                return;
-            }
-            getTRPCClient()
-                .voice.setConsumerQuality.mutate({
-                    remoteId,
-                    kind,
-                    quality
-                })
-                .catch((error) => {
-                    logVoice('Error setting consumer quality', { error });
-                });
-        },
-        [qualityKey]
-    );
 
     const {
         stats: transportStats,
@@ -786,36 +672,13 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
 
             logVoice('Obtained video track', { videoTrack });
 
-            // Don't force a codec. Let mediasoup-client pick the first
-            // router codec the browser can actually encode.
-            const effectiveCodec = getEffectiveVideoCodec(
-                routerRtpCapabilities
-            );
-            const effectiveMime = effectiveCodec?.mimeType.toLowerCase();
-            // simulcast off -> single full-quality stream (lighter on
-            // sender CPU/upload, no spatial layers for the SFU to switch)
-            const webcamSingleEncoding =
-                isSingleEncodingMime(effectiveMime) ||
-                !devices.simulcastEnabled;
             const webcamMaxBitrateKbps =
                 devices.webcamBitrate ?? DEFAULT_WEBCAM_BITRATE;
 
-            logVoice('Webcam codec resolved', {
-                effectiveMime,
-                webcamSingleEncoding
-            });
-
             const webcamEncodings = buildVideoEncodings({
                 maxBitrateBps: webcamMaxBitrateKbps * 1000,
-                isSingleEncoding: webcamSingleEncoding,
                 isScreenShare: false
             });
-            const webcamQualityLayers = webcamSingleEncoding
-                ? undefined
-                : buildSpatialQualityLayers(webcamEncodings, {
-                      baseHeight: getResWidthHeight(devices.webcamResolution)
-                          .height
-                  });
 
             localVideoProducerRef.current =
                 await producerTransport.current?.produce({
@@ -827,10 +690,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             webcamMaxBitrateKbps
                         )
                     },
-                    appData: {
-                        kind: StreamKind.VIDEO,
-                        qualityLayers: webcamQualityLayers
-                    }
+                    appData: { kind: StreamKind.VIDEO }
                 });
 
             logVoice('Webcam video producer created', {
@@ -869,12 +729,10 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
         localVideoProducerRef,
         producerTransport,
         localVideoStream,
-        routerRtpCapabilities,
         devices.webcamId,
         devices.webcamFramerate,
         devices.webcamResolution,
-        devices.webcamBitrate,
-        devices.simulcastEnabled
+        devices.webcamBitrate
     ]);
 
     const stopWebcamStream = useCallback(() => {
@@ -961,15 +819,12 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
             // content is mostly static text, not motion
             videoTrack.contentHint = 'detail';
 
-            // Resolve effective codec: user-preferred (if browser can
-            // encode it) → browser/router intersection → undefined.
+            // user-preferred codec if the browser can encode it, else
+            // mediasoup-client's default pick
             const userPreferredMime =
                 devices.screenCodec && devices.screenCodec !== VideoCodec.AUTO
                     ? devices.screenCodec.toLowerCase()
                     : undefined;
-            const browserSupportedCodec = getEffectiveVideoCodec(
-                routerRtpCapabilities
-            );
             let preferredCodec: RtpCodecCapability | undefined;
             if (userPreferredMime && routerRtpCapabilities?.codecs) {
                 const senderCaps =
@@ -1001,23 +856,10 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
 
             const maxBitrateKbps = devices.screenBitrate ?? DEFAULT_BITRATE;
 
-            const ssCodecMime =
-                preferredCodec?.mimeType.toLowerCase() ??
-                browserSupportedCodec?.mimeType.toLowerCase();
-            const ssSingleEncoding =
-                isSingleEncodingMime(ssCodecMime) || !devices.simulcastEnabled;
-
             const ssEncodings = buildVideoEncodings({
                 maxBitrateBps: maxBitrateKbps * 1000,
-                isSingleEncoding: ssSingleEncoding,
                 isScreenShare: true
             });
-            const ssQualityLayers = ssSingleEncoding
-                ? undefined
-                : buildSpatialQualityLayers(ssEncodings, {
-                      baseHeight: getResWidthHeight(devices.screenResolution)
-                          .height
-                  });
 
             localScreenShareProducerRef.current =
                 await producerTransport.current?.produce({
@@ -1029,10 +871,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                         videoGoogleMaxBitrate: maxBitrateKbps,
                         videoGoogleMinBitrate: Math.min(200, maxBitrateKbps)
                     },
-                    appData: {
-                        kind: StreamKind.SCREEN,
-                        qualityLayers: ssQualityLayers
-                    }
+                    appData: { kind: StreamKind.SCREEN }
                 });
 
             setScreenShareProducer(localScreenShareProducerRef.current);
@@ -1151,8 +990,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
         devices.screenFramerate,
         devices.screenCodec,
         devices.screenBitrate,
-        devices.screenAudioBitrate,
-        devices.simulcastEnabled
+        devices.screenAudioBitrate
     ]);
 
     // set by init, cleared here: every teardown path (leave, unmount,
@@ -1341,10 +1179,6 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
             connectionStatus,
             getOrCreateRefs,
             getConsumerCodec,
-            isSimulcastConsumer,
-            getStreamQualityLayers,
-            getStreamQuality,
-            setStreamQuality,
             pauseConsumer,
             resumeConsumer,
             init,
@@ -1367,10 +1201,6 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
             connectionStatus,
             getOrCreateRefs,
             getConsumerCodec,
-            isSimulcastConsumer,
-            getStreamQualityLayers,
-            getStreamQuality,
-            setStreamQuality,
             pauseConsumer,
             resumeConsumer,
             init,

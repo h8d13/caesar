@@ -3,7 +3,6 @@ import {
   type TChannelState,
   type TPublicVoiceChannelState,
   type TRemoteProducerIds,
-  type TStreamQualityLayer,
   type TTransportParams,
   type TVoiceMap,
   type TVoiceUserState
@@ -149,8 +148,6 @@ class VoiceRuntime {
   private screenProducers: TProducerMap = {};
   private screenAudioProducers: TProducerMap = {};
   private consumers: TConsumerMap = {};
-  // producerId -> simulcast quality layers metadata (labels match producer encodings)
-  private producerQualityLayers: Map<string, TStreamQualityLayer[]> = new Map();
   // Latest still of each camera / screen share, uploaded by its owner so
   // users outside the room can hover a streamer for a preview. In memory
   // only, dropped with the producer it shows.
@@ -552,8 +549,7 @@ class VoiceRuntime {
   public addProducer = (
     userId: number,
     type: StreamKind,
-    producer: Producer,
-    qualityLayers?: TStreamQualityLayer[]
+    producer: Producer
   ) => {
     // stamp owning worker idx into appData so cross-router consumes can pipe
     (producer.appData as AppData & { workerIndex?: number }).workerIndex =
@@ -571,16 +567,7 @@ class VoiceRuntime {
       this.screenAudioProducers[userId] = producer;
     }
 
-    if (qualityLayers?.length && producer.type === 'simulcast') {
-      // only meaningful for spatial simulcast; SVC/simple ignored
-      const expected = producer.rtpParameters.encodings?.length ?? 0;
-      if (qualityLayers.length === expected) {
-        this.producerQualityLayers.set(producer.id, qualityLayers);
-      }
-    }
-
     producer.observer.on('close', () => {
-      this.producerQualityLayers.delete(producer.id);
       if (this.getProducer(type, userId) !== producer) return;
       if (type === StreamKind.VIDEO) {
         delete this.videoProducers[userId];
@@ -592,15 +579,6 @@ class VoiceRuntime {
         delete this.screenAudioProducers[userId];
       }
     });
-  };
-
-  public getProducerQualityLayers = (
-    remoteId: number,
-    kind: StreamKind
-  ): TStreamQualityLayer[] => {
-    const producer = this.getProducer(kind, remoteId);
-    if (!producer) return [];
-    return this.producerQualityLayers.get(producer.id) ?? [];
   };
 
   public removeProducer(userId: number, type: StreamKind) {

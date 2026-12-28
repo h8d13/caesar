@@ -28,7 +28,6 @@ const DEFAULT_DEVICE_SETTINGS: TDeviceSettings = {
     microphoneBitrate: DEFAULT_MICROPHONE_BITRATE_KBPS,
     shareSystemAudio: true,
     mirrorOwnVideo: false,
-    simulcastEnabled: true,
     screenResolution: Resolution['720p'],
     screenFramerate: 30,
     screenCodec: VideoCodec.AUTO,

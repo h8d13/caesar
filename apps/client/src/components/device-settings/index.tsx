@@ -145,7 +145,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         toast.success('Device settings saved');
     });
 
-    // Device settings (codec, simulcast, resolution, etc.) only bind when a
+    // Device settings (codec, resolution, etc.) only bind when a
     // producer is created on join, so editing them is incompatible with an
     // active call. Leave the channel on entry; changes then apply cleanly on
     // the next join. leaveVoice no-ops when not connected.
@@ -659,18 +659,6 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                     checked={values.mirrorOwnVideo}
                                     onCheckedChange={(checked) =>
                                         onChange('mirrorOwnVideo', checked)
-                                    }
-                                />
-                            </Group>
-
-                            <Group
-                                label="Simulcast"
-                                description="Send video and screen share in multiple quality layers so viewers on slower connections get a smoother stream."
-                            >
-                                <Switch
-                                    checked={values.simulcastEnabled}
-                                    onCheckedChange={(checked) =>
-                                        onChange('simulcastEnabled', checked)
                                     }
                                 />
                             </Group>

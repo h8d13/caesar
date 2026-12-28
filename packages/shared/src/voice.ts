@@ -63,17 +63,6 @@ export type TVoiceMap = {
   [channelId: number]: TPublicVoiceChannelState;
 };
 
-export type TStreamQualityLayer = {
-  spatialLayer: number;
-  label: string;
-};
-
-export type TStreamQuality =
-  | { mode: 'auto' }
-  | { mode: 'layer'; spatialLayer: number };
-
-export type TConsumerType = 'simple' | 'simulcast' | 'svc' | 'pipe';
-
 // Hover previews of a camera / screen share for users outside the call:
 // the streamer uploads a downscaled JPEG still on this cadence.
 export const STREAM_PREVIEW_INTERVAL_MS = 10_000;

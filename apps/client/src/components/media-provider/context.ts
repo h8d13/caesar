@@ -1,10 +1,5 @@
 import type { TRemoteUserStreamKinds } from '@/types';
-import type {
-    StreamKind,
-    TStreamQuality,
-    TStreamQualityLayer,
-    TVoiceUserState
-} from '@caesar/shared';
+import type { StreamKind, TVoiceUserState } from '@caesar/shared';
 import type { RtpCapabilities } from 'mediasoup-client/types';
 import { createContext } from 'react';
 import type { useLocalStreams } from './hooks/use-local-streams';
@@ -35,17 +30,6 @@ export type TMediaProvider = {
         remoteId: number,
         kind: StreamKind
     ) => string | undefined;
-    isSimulcastConsumer: (remoteId: number, kind: StreamKind) => boolean;
-    getStreamQualityLayers: (
-        remoteId: number,
-        kind: StreamKind
-    ) => TStreamQualityLayer[];
-    getStreamQuality: (remoteId: number, kind: StreamKind) => TStreamQuality;
-    setStreamQuality: (
-        remoteId: number,
-        kind: StreamKind,
-        quality: TStreamQuality
-    ) => void;
     pauseConsumer: (remoteId: number, kind: TRemoteUserStreamKinds) => void;
     resumeConsumer: (remoteId: number, kind: TRemoteUserStreamKinds) => void;
     init: (
@@ -89,10 +73,6 @@ const MediaProviderContext = createContext<TMediaProvider>({
         screenShareAudioRef: { current: null }
     }),
     getConsumerCodec: () => {},
-    isSimulcastConsumer: () => false,
-    getStreamQualityLayers: () => [],
-    getStreamQuality: () => ({ mode: 'auto' }),
-    setStreamQuality: () => {},
     pauseConsumer: () => {},
     resumeConsumer: () => {},
     init: () => Promise.resolve(),
