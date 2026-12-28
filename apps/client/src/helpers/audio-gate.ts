@@ -6,6 +6,15 @@ const MICROPHONE_TEST_LEVEL_SAMPLE_INTERVAL_MS = 20;
 const MICROPHONE_NOISE_GATE_WORKLET_NAME = 'caesar-noise-gate';
 const MICROPHONE_AUDIO_METER_WORKLET_NAME = 'caesar-audio-meter';
 const RNNOISE_WORKLET_NAME = 'caesar-rnnoise';
+// Opus targets offered for the microphone and for screen share audio
+const AUDIO_BITRATES_KBPS = [64, 96, 128, 192, 256, 320];
+const DEFAULT_AUDIO_BITRATE_KBPS = 128;
+
+// saved settings from before the pickers, or edited by hand
+const getValidAudioBitrateKbps = (bitrate: number | undefined) =>
+    bitrate !== undefined && AUDIO_BITRATES_KBPS.includes(bitrate)
+        ? bitrate
+        : DEFAULT_AUDIO_BITRATE_KBPS;
 
 const clampMicrophoneDecibels = (decibels: number) =>
     Math.max(
@@ -19,6 +28,9 @@ const microphoneDecibelsToPercent = (decibels: number) =>
     100;
 
 export {
+    AUDIO_BITRATES_KBPS,
+    DEFAULT_AUDIO_BITRATE_KBPS,
+    getValidAudioBitrateKbps,
     MICROPHONE_AUDIO_METER_WORKLET_NAME,
     MICROPHONE_GATE_CLOSE_HOLD_MS,
     MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,

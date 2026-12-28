@@ -38,6 +38,9 @@ export type TDeviceSettings = {
     noiseGateEnabled: boolean;
     noiseGateThresholdDb: number;
     noiseSuppressionMode: NoiseSuppressionMode;
+    stereoInput: boolean;
+    // kbps, one of AUDIO_BITRATES_KBPS
+    microphoneBitrate: number;
     shareSystemAudio: boolean;
     mirrorOwnVideo: boolean;
     simulcastEnabled: boolean;
@@ -45,6 +48,7 @@ export type TDeviceSettings = {
     screenFramerate: number;
     screenCodec: VideoCodec;
     screenBitrate: number;
+    screenAudioBitrate: number;
 };
 
 export type TRemoteUserStreamKinds =
