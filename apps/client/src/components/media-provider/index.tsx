@@ -18,6 +18,11 @@ import {
     getValidAudioBitrateKbps
 } from '@/helpers/audio-gate';
 import {
+    createDTLNWorkletNode,
+    getDTLNWorkletAvailabilitySnapshot,
+    markDTLNWorkletUnavailable
+} from '@/helpers/audio-worklet/dtln-worklet';
+import {
     createNoiseGateWorkletNode,
     getNoiseGateWorkletAvailabilitySnapshot,
     markNoiseGateWorkletUnavailable,
@@ -313,6 +318,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
     const microphoneRNNoiseWorkletNodeRef = useRef<AudioWorkletNode | null>(
         null
     );
+    const microphoneDTLNWorkletNodeRef = useRef<AudioWorkletNode | null>(null);
     const micMutedRef = useRef(ownVoiceState.micMuted);
 
     const syncTransmitMicrophoneTrackState = useCallback(() => {
@@ -328,6 +334,11 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
     }, []);
 
     const cleanupMicProcessingResources = useCallback(() => {
+        if (microphoneDTLNWorkletNodeRef.current) {
+            microphoneDTLNWorkletNodeRef.current.disconnect();
+            microphoneDTLNWorkletNodeRef.current = null;
+        }
+
         if (microphoneRNNoiseWorkletNodeRef.current) {
             microphoneRNNoiseWorkletNodeRef.current.port.postMessage({
                 type: 'cleanup'
@@ -388,22 +399,38 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
             const shouldUseNoiseGate = devices.noiseGateEnabled;
             const shouldUseRNNoise =
                 devices.noiseSuppressionMode === NoiseSuppressionMode.RNNOISE;
+            const shouldUseDTLN =
+                devices.noiseSuppressionMode === NoiseSuppressionMode.DTLN;
+            const advancedNsSelected = shouldUseRNNoise || shouldUseDTLN;
 
             const hasSpecificMic =
                 !!devices.microphoneId && devices.microphoneId !== 'default';
 
             // One capture + processing chain. `allowAdvancedNs: false` is the
-            // retry after RNNoise failed to come up.
+            // retry after RNNoise/DTLN failed to come up.
             const openMic = async (allowAdvancedNs: boolean) => {
                 const noiseGateAvailability =
                     getNoiseGateWorkletAvailabilitySnapshot();
                 const rnnoiseAvailability =
                     getRNNoiseWorkletAvailabilitySnapshot();
+                const dtlnAvailability = getDTLNWorkletAvailabilitySnapshot();
                 const useRNNoise =
                     allowAdvancedNs &&
                     shouldUseRNNoise &&
                     rnnoiseAvailability.available;
+                const useDTLN =
+                    allowAdvancedNs &&
+                    shouldUseDTLN &&
+                    dtlnAvailability.available;
                 let advancedNsFailed = false;
+
+                // DTLN runs natively at 16kHz, RNNoise at 48kHz. Match the whole
+                // pipeline (getUserMedia hint + AudioContext + gate) to the mode
+                // so there is exactly one context and zero cross-context handoff.
+                const pipelineSampleRate = useDTLN ? 16000 : 48000;
+                // the DTLN worklet only processes the first channel: a stereo
+                // capture would come out with a silent right channel
+                const stereo = devices.stereoInput && !useDTLN;
 
                 const rawStream = await navigator.mediaDevices.getUserMedia({
                     audio: {
@@ -412,16 +439,17 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             : undefined,
                         autoGainControl: devices.autoGainControl,
                         echoCancellation: devices.echoCancellation,
-                        // Browser-level suppression is off while RNNoise
-                        // runs: stacking two denoisers produces speech smear /
-                        // musical-noise artifacts. RNNoise selected but unable
-                        // to run falls back to the browser's, so the mic is
-                        // never left with no suppression at all.
-                        noiseSuppression: shouldUseRNNoise
-                            ? !useRNNoise
+                        // Browser-level suppression is off while an advanced
+                        // mode runs: stacking two denoisers produces speech
+                        // smear / musical-noise artifacts. An advanced mode that
+                        // is selected but cannot run falls back to the browser's,
+                        // so the mic is never left with no suppression at all.
+                        noiseSuppression: advancedNsSelected
+                            ? !(useRNNoise || useDTLN)
                             : devices.noiseSuppressionMode ===
                               NoiseSuppressionMode.BROWSER,
-                        channelCount: devices.stereoInput ? 2 : 1
+                        sampleRate: useDTLN ? 16000 : undefined,
+                        channelCount: stereo ? 2 : 1
                     },
                     video: false
                 });
@@ -439,14 +467,15 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
 
                 const needsProcessing =
                     (shouldUseNoiseGate && noiseGateAvailability.available) ||
-                    useRNNoise;
+                    useRNNoise ||
+                    useDTLN;
 
                 if (needsProcessing) {
                     let audioContext: AudioContext | null = null;
 
                     try {
                         audioContext = new window.AudioContext({
-                            sampleRate: 48000
+                            sampleRate: pipelineSampleRate
                         });
                         const source =
                             audioContext.createMediaStreamSource(rawStream);
@@ -455,7 +484,40 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
 
                         let currentNode: AudioNode = source;
 
-                        // RNNoise first
+                        // DTLN first (only enabled in 16k pipeline)
+                        if (useDTLN) {
+                            try {
+                                const dtlnNode =
+                                    await createDTLNWorkletNode(audioContext);
+
+                                currentNode.connect(dtlnNode);
+                                currentNode = dtlnNode;
+                                microphoneDTLNWorkletNodeRef.current = dtlnNode;
+
+                                logVoice(
+                                    'DTLN initialized at 16kHz, noise suppression active.'
+                                );
+                            } catch (error) {
+                                logVoice(
+                                    'DTLN failed to initialize, noise suppression not active.',
+                                    error
+                                );
+                                markDTLNWorkletUnavailable(
+                                    'Failed to initialize the DTLN audio processor.'
+                                );
+                                advancedNsFailed = true;
+                            }
+                        } else if (
+                            shouldUseDTLN &&
+                            !dtlnAvailability.available
+                        ) {
+                            logVoice(
+                                'DTLN unavailable, skipping noise suppression.',
+                                dtlnAvailability.reason
+                            );
+                        }
+
+                        // RNNoise (only enabled in 48k pipeline)
                         if (useRNNoise) {
                             try {
                                 const rnnoiseNode =
@@ -550,13 +612,15 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             transmitTrack = processedTrack;
                             transmitStream = destination.stream;
                         } else {
+                            microphoneDTLNWorkletNodeRef.current?.disconnect();
+                            microphoneDTLNWorkletNodeRef.current = null;
                             microphoneRNNoiseWorkletNodeRef.current?.disconnect();
                             microphoneRNNoiseWorkletNodeRef.current = null;
                             microphoneNoiseGateWorkletNodeRef.current?.disconnect();
                             microphoneNoiseGateWorkletNodeRef.current = null;
                             void audioContext.close();
                             audioContext = null;
-                            advancedNsFailed = useRNNoise;
+                            advancedNsFailed = useRNNoise || useDTLN;
                             logVoice(
                                 'Audio processing produced no audio track, using raw mic stream'
                             );
@@ -566,7 +630,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                             void audioContext.close();
                         }
 
-                        advancedNsFailed = useRNNoise;
+                        advancedNsFailed = useRNNoise || useDTLN;
                         logVoice(
                             'Failed to initialize audio processing pipeline, using raw mic stream',
                             { error }
@@ -579,6 +643,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                     rawAudioTrack,
                     transmitTrack,
                     transmitStream,
+                    stereo,
                     advancedNsFailed
                 };
             };
@@ -596,7 +661,8 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                 mic = await openMic(false);
             }
 
-            const { rawAudioTrack, transmitTrack, transmitStream } = mic;
+            const { rawAudioTrack, transmitTrack, transmitStream, stereo } =
+                mic;
 
             transmitMicrophoneTrackRef.current = transmitTrack;
             setLocalAudioStream(transmitStream);
@@ -626,7 +692,7 @@ const MediaProvider = memo(({ children }: TMediaProviderProps) => {
                         // replaceTrack must not fight it.
                         disableTrackOnPause: false,
                         codecOptions: {
-                            opusStereo: devices.stereoInput,
+                            opusStereo: stereo,
                             opusFec: true,
                             opusDtx: false,
                             opusMaxPlaybackRate: 48000,

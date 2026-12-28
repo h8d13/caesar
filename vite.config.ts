@@ -111,6 +111,8 @@ export default defineConfig({
       typeCheck: true,
       reportUnusedDisableDirectives: 'error'
     },
+    // vendored, minified worklet build; the rest of public/ (sw.js) is ours
+    ignorePatterns: ['**/public/dtln/**'],
     rules: {
       'vite-plus/prefer-vite-plus-imports': 'error',
       'no-unused-vars': unusedIgnoringUnderscore,

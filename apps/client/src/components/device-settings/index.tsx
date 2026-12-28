@@ -9,6 +9,10 @@ import {
     MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
 } from '@/helpers/audio-gate';
 import {
+    getDTLNWorkletAvailabilitySnapshot,
+    subscribeDTLNWorkletAvailability
+} from '@/helpers/audio-worklet/dtln-worklet';
+import {
     getNoiseGateWorkletAvailabilitySnapshot,
     subscribeNoiseGateWorkletAvailability
 } from '@/helpers/audio-worklet/noise-gate-worklet';
@@ -93,6 +97,12 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         getRNNoiseWorkletAvailabilitySnapshot
     );
     const isRNNoiseAvailable = rnnoiseWorkletAvailability.available;
+    const dtlnWorkletAvailability = useSyncExternalStore(
+        subscribeDTLNWorkletAvailability,
+        getDTLNWorkletAvailabilitySnapshot,
+        getDTLNWorkletAvailabilitySnapshot
+    );
+    const isDTLNAvailable = dtlnWorkletAvailability.available;
     const {
         testAudioRef,
         permissionState,
@@ -107,7 +117,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
         playbackId: values.playbackId,
         autoGainControl: values.autoGainControl,
         echoCancellation: values.echoCancellation,
-        // the test has no RNNoise stage: any mode but off is heard
+        // the test has no RNNoise/DTLN stage: any mode but off is heard
         // through the browser's suppressor
         noiseSuppression:
             values.noiseSuppressionMode !== NoiseSuppressionMode.NONE,
@@ -290,7 +300,15 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                     />
                                 </Group>
 
-                                <Group label="Stereo input">
+                                <Group
+                                    label="Stereo input"
+                                    description={
+                                        values.noiseSuppressionMode ===
+                                        NoiseSuppressionMode.DTLN
+                                            ? 'DTLN is mono: stereo input is ignored while it is selected.'
+                                            : undefined
+                                    }
+                                >
                                     <Switch
                                         checked={values.stereoInput}
                                         onCheckedChange={(checked) =>
@@ -369,7 +387,15 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                                 }
                                                 disabled={!isRNNoiseAvailable}
                                             >
-                                                RNNoise
+                                                RNNoise (fast)
+                                            </SelectItem>
+                                            <SelectItem
+                                                value={
+                                                    NoiseSuppressionMode.DTLN
+                                                }
+                                                disabled={!isDTLNAvailable}
+                                            >
+                                                DTLN (stronger)
                                             </SelectItem>
                                         </SelectGroup>
                                     </SelectContent>
@@ -394,6 +420,18 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                         browser's built-in suppression instead.
                                         {rnnoiseWorkletAvailability.reason
                                             ? ` ${rnnoiseWorkletAvailability.reason}`
+                                            : ''}
+                                    </p>
+                                )}
+
+                            {values.noiseSuppressionMode ===
+                                NoiseSuppressionMode.DTLN &&
+                                !isDTLNAvailable && (
+                                    <p className="text-xs text-muted-foreground">
+                                        DTLN is unavailable, using the browser's
+                                        built-in suppression instead.
+                                        {dtlnWorkletAvailability.reason
+                                            ? ` ${dtlnWorkletAvailability.reason}`
                                             : ''}
                                     </p>
                                 )}
