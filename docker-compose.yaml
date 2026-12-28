@@ -63,9 +63,11 @@ services:
     # 1000, so it is writable under any engine/userns without a host chown.
     # config.ini (rate limits) must exist next to this file: a missing bind
     # source gets created as a directory and the server refuses to boot.
+    # `z`: on SELinux hosts (Fedora, RHEL) a bind-mounted file is unreadable
+    # in the container until relabeled; a no-op everywhere else.
     volumes:
       - caesar_data:/home/node/.config/caesar
-      - ./config.ini:/home/node/.config/caesar/config.ini:ro
+      - ./config.ini:/home/node/.config/caesar/config.ini:ro,z
 
   # `caddy reverse-proxy` instead of a Caddyfile: no extra file to ship
   # (podman-compose ignores top-level configs).
