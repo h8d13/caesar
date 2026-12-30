@@ -40,6 +40,9 @@ const FullscreenButton = memo(({ containerRef }: TFullscreenButtonProps) => {
         }
     }, [containerRef]);
 
+    // iPhone Safari only has fullscreen for bare <video> elements
+    if (!document.fullscreenEnabled) return null;
+
     return (
         <IconButton
             variant={isFullscreen ? 'default' : 'ghost'}

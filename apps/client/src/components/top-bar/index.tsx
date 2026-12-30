@@ -35,7 +35,8 @@ const TopBar = memo(
         const currentVoiceChannelId = useCurrentVoiceChannelId();
         const [isSearchOpen, setIsSearchOpen] = useState(false);
         return (
-            <div className="hidden md:flex h-8 w-full bg-card border-b border-border items-center transition-all duration-300 ease-in-out gap-2">
+            // taller below md, with finger-sized buttons
+            <div className="flex h-10 md:h-8 shrink-0 w-full bg-card border-b border-border items-center transition-all duration-300 ease-in-out md:gap-2 max-md:[&_button]:h-10 max-md:[&_button]:px-3">
                 <Button
                     variant="ghost"
                     size="sm"

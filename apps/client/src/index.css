@@ -13,6 +13,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Touch screens. Tailwind only applies hover: and group-hover: where the
+   device can hover, so anything revealed that way needs a no-hover: twin
+   or it can never be seen there. */
+@custom-variant no-hover (@media (hover: none));
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

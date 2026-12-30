@@ -8,6 +8,7 @@ import {
 import { requestConfirmation } from '@/features/dialogs/actions';
 import { deleteMessage } from '@/features/server/messages/actions';
 import { getTRPCClient } from '@/lib/trpc';
+import { cn } from '@/lib/utils';
 import { Permission } from '@caesar/shared';
 import { IconButton } from '@caesar/ui';
 import { Pencil, Pin, PinOff, Reply, Smile, Trash } from 'lucide-react';
@@ -107,7 +108,13 @@ const MessageActions = memo(
         }, [messageId]);
 
         return (
-            <div className="gap-1 absolute right-0 -top-6 z-10 hidden group-hover:flex [&:has([data-state=open])]:flex items-center space-x-1 rounded-lg shadow-lg border border-border p-2 transition-all bg-background">
+            <div
+                className={cn(
+                    'gap-1 absolute right-0 -top-6 z-10 hidden group-hover:flex no-hover:group-focus-within:flex [&:has([data-state=open])]:flex items-center space-x-1 rounded-lg shadow-lg border border-border p-2 transition-all bg-background',
+                    // finger-sized targets on touch
+                    'no-hover:gap-0 no-hover:space-x-0 no-hover:p-1 no-hover:[&_[data-slot=icon-button]]:p-2'
+                )}
+            >
                 {onReply && (
                     <IconButton
                         size="sm"

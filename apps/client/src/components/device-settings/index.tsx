@@ -589,7 +589,7 @@ const Devices = memo(({ onClose }: TDevicesProps) => {
                                 )}
 
                                 {isVideoTesting && (
-                                    <div className="pointer-events-none absolute inset-0 flex items-start justify-end p-3 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                                    <div className="pointer-events-none absolute inset-0 flex items-start justify-end p-3 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:no-hover:opacity-100 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                                         <Button
                                             variant="secondary"
                                             className="pointer-events-auto"

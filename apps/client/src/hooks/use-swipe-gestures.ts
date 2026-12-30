@@ -17,7 +17,12 @@ const useSwipeGestures = (handlers: TSwipeHandlers): TSwipeGestureHandlers => {
     const touchStartY = useRef<number>(0);
     const touchEndY = useRef<number>(0);
 
+    const isTracking = useRef(false);
+
     const handleTouchStart = useCallback((e: React.TouchEvent) => {
+        // React bubbles touches out of portals too: dragging a slider in a
+        // popover or swiping in a dialog is not a swipe on the page
+        isTracking.current = e.currentTarget.contains(e.target as Node);
         touchStartX.current = e.touches[0].clientX;
         touchEndX.current = e.touches[0].clientX;
         touchStartY.current = e.touches[0].clientY;
@@ -30,6 +35,8 @@ const useSwipeGestures = (handlers: TSwipeHandlers): TSwipeGestureHandlers => {
     }, []);
 
     const handleTouchEnd = useCallback(() => {
+        if (!isTracking.current) return;
+
         const swipeThreshold = 50; // px
         const diffX = touchEndX.current - touchStartX.current;
         const diffY = Math.abs(touchEndY.current - touchStartY.current);

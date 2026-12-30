@@ -164,18 +164,27 @@ const WhiteboardPanel = memo(() => {
                     >
                         <Plus size={14} />
                     </button>
-                    <div className="w-px h-4 bg-border mx-0.5" />
-                    <button
-                        className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors"
-                        onClick={toggleFullscreen}
-                        title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-                    >
-                        {isFullscreen ? (
-                            <Minimize size={16} />
-                        ) : (
-                            <Maximize size={16} />
-                        )}
-                    </button>
+                    {/* iPhone Safari only has fullscreen for <video> */}
+                    {document.fullscreenEnabled && (
+                        <>
+                            <div className="w-px h-4 bg-border mx-0.5" />
+                            <button
+                                className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors"
+                                onClick={toggleFullscreen}
+                                title={
+                                    isFullscreen
+                                        ? 'Exit fullscreen'
+                                        : 'Fullscreen'
+                                }
+                            >
+                                {isFullscreen ? (
+                                    <Minimize size={16} />
+                                ) : (
+                                    <Maximize size={16} />
+                                )}
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
 

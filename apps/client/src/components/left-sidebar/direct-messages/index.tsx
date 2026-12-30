@@ -83,7 +83,7 @@ const DirectMessageItem = memo(
                 <button
                     type="button"
                     onClick={handleClose}
-                    className="opacity-0 group-hover:opacity-100 hover:text-foreground transition-opacity"
+                    className="opacity-0 group-hover:opacity-100 no-hover:opacity-100 hover:text-foreground transition-opacity"
                     title="Close conversation"
                 >
                     <X className="h-3.5 w-3.5" />

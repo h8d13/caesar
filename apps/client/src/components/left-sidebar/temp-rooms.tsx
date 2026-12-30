@@ -90,7 +90,7 @@ const RoomUser = memo(({ roomId, participant, canRemove }: TRoomUserProps) => {
                     variant="destructive"
                     size="xs"
                     title="Remove guest from the room"
-                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    className="opacity-0 group-hover:opacity-100 no-hover:opacity-100 focus-visible:opacity-100"
                     onClick={onRemove}
                 />
             )}

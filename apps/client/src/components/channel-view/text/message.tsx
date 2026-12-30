@@ -54,9 +54,11 @@ const Message = memo(
     }: TMessageProps) => {
         const [isEditing, setIsEditing] = useState(false);
         // The action bar is only ever visible under the pointer (CSS
-        // group-hover): its buttons, tooltips and emoji picker mount when
-        // the pointer first reaches the message, not with every message of
-        // a channel. It then stays mounted, open popovers included.
+        // group-hover), or on touch for the tapped message, which takes
+        // focus through its tabIndex (group-focus-within): its buttons,
+        // tooltips and emoji picker mount when the pointer first reaches
+        // the message, not with every message of a channel. It then stays
+        // mounted, open popovers included.
         const [actionsMounted, setActionsMounted] = useState(false);
         const mountActions = useCallback(() => setActionsMounted(true), []);
         const mountActionsOnPointer =
@@ -128,10 +130,11 @@ const Message = memo(
         return (
             <div
                 className={cn(
-                    'min-w-0 flex-1 ml-1 relative hover:bg-secondary/50 rounded-md px-1 py-0.5 group',
+                    'min-w-0 flex-1 ml-1 relative hover:bg-secondary/50 rounded-md px-1 py-0.5 group outline-none',
                     isMentioned && 'border-l-2 border-primary bg-primary/5'
                 )}
                 data-message-id={message.id}
+                tabIndex={disableActions ? undefined : -1}
                 // move as well as enter: a message that renders under a
                 // resting pointer gets no enter event in every browser
                 onPointerEnter={mountActionsOnPointer}

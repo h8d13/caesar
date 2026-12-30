@@ -18,7 +18,7 @@ import {
     setLocalStorageItemBool
 } from '@/helpers/storage';
 import { useBirthdayToasts } from '@/hooks/use-birthday-toasts';
-import { useIsLgUp } from '@/hooks/use-is-lg-up';
+import { useIsLgUp, useIsMdUp } from '@/hooks/use-breakpoint';
 import { useSwipeGestures } from '@/hooks/use-swipe-gestures';
 import { syncPushSubscription } from '@/lib/push';
 import { cn } from '@/lib/utils';
@@ -42,20 +42,27 @@ const ServerView = memo(() => {
     const can = useCan();
     const canUseDms = can(Permission.USE_DMS);
     const previousServerChannelIdRef = useRef<number | undefined>(undefined);
+    const isMdUp = useIsMdUp();
     const isLgUp = useIsLgUp();
 
     useBirthdayToasts();
 
-    const handleDesktopLeftSidebarToggle = useCallback(() => {
+    const handleLeftSidebarToggle = useCallback(() => {
+        // below md the channels sidebar only exists as the mobile overlay
+        if (!isMdUp) {
+            setIsMobileMenuOpen((prev) => !prev);
+            return;
+        }
+
         setIsDesktopLeftSidebarOpen((prev) => !prev);
         setLocalStorageItemBool(
             LocalStorageKey.LEFT_SIDEBAR_STATE,
             !isDesktopLeftSidebarOpen
         );
-    }, [isDesktopLeftSidebarOpen]);
+    }, [isMdUp, isDesktopLeftSidebarOpen]);
 
-    const handleDesktopRightSidebarToggle = useCallback(() => {
-        // between md and lg the members sidebar only exists as the
+    const handleRightSidebarToggle = useCallback(() => {
+        // below lg the members sidebar only exists as the
         // mobile overlay, so the top-bar button drives that instead.
         if (!isLgUp) {
             setIsMobileUsersOpen((prev) => !prev);
@@ -128,9 +135,11 @@ const ServerView = memo(() => {
                 {...swipeHandlers}
             >
                 <TopBar
-                    onToggleLeftSidebar={handleDesktopLeftSidebarToggle}
-                    isLeftSidebarOpen={isDesktopLeftSidebarOpen}
-                    onToggleRightSidebar={handleDesktopRightSidebarToggle}
+                    onToggleLeftSidebar={handleLeftSidebarToggle}
+                    isLeftSidebarOpen={
+                        isMdUp ? isDesktopLeftSidebarOpen : isMobileMenuOpen
+                    }
+                    onToggleRightSidebar={handleRightSidebarToggle}
                     isRightSidebarOpen={
                         isLgUp ? isDesktopRightSidebarOpen : isMobileUsersOpen
                     }
@@ -171,8 +180,8 @@ const ServerView = memo(() => {
                         className={cn(
                             'fixed top-0 bottom-0 right-0 h-full z-40',
                             // tablet band: overlay starts below the h-8 top
-                            // bar instead of covering it (mobile has no bar,
-                            // lg+ is inline, both keep full height)
+                            // bar instead of covering it (on mobile it covers
+                            // the bar, lg+ is inline, both keep full height)
                             'md:top-8 md:h-auto lg:top-0 lg:h-full',
                             'lg:relative lg:z-0',
                             isMobileUsersOpen

@@ -119,7 +119,7 @@ const FloatingPinnedCard = memo(
                 </CardControls>
 
                 {pinnedUser && (
-                    <div className="absolute bottom-2 left-2 bg-black/50 rounded-md px-2 py-1 text-xs z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute bottom-2 left-2 bg-black/50 rounded-md px-2 py-1 text-xs z-10 opacity-0 group-hover:opacity-100 no-hover:opacity-100 transition-opacity">
                         {pinnedUser.name}
                     </div>
                 )}
