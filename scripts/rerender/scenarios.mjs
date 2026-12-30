@@ -2,7 +2,6 @@
 // two members, a dozen offline accounts, some history), then plays a list
 // of scenarios against one observer page and prints what hook.js saw in
 // each. Run by measure.sh; RR_USERS and RR_HISTORY size the server.
-import fs from 'node:fs/promises';
 import { MEMBERS, OWNER, TEXT_CHANNEL, VOICE_CHANNEL } from '../src/cast.mjs';
 import {
     BASE_URL,
@@ -18,24 +17,10 @@ import {
     waitForApp,
     waitForServer
 } from '../src/lib.mjs';
+import { HOOK_STUB, hookSrc, printReport } from './lib.mjs';
 
 const EXTRA_USERS = Number(process.env.RR_USERS || 12);
 const HISTORY = Number(process.env.RR_HISTORY || 40);
-const hookSrc = await fs.readFile(new URL('./hook.js', import.meta.url), 'utf8');
-
-// hook.js wraps the React DevTools hook, which only exists with the
-// extension installed: this is the part of it React needs to report commits.
-const HOOK_STUB = () => {
-    if (window.__REACT_DEVTOOLS_GLOBAL_HOOK__) return;
-    const renderers = new Map();
-    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
-        isDisabled: false, supportsFiber: true, renderers,
-        inject(r) { const id = renderers.size + 1; renderers.set(id, r); return id; },
-        onCommitFiberRoot() {}, onCommitFiberUnmount() {},
-        onPostCommitFiberRoot() {}, onScheduleFiberRoot() {}, checkDCE() {}
-    };
-};
-
 const OTHER_CHANNEL = 'Other Text';
 const [BRUTUS, CASSIUS] = MEMBERS.map((member) => member.identity);
 
@@ -179,22 +164,7 @@ await synth('other');
 await mark('end');
 await sleep(300);
 
-const totals = await page.evaluate(() => window.__rr.totals());
-const table = await page.evaluate(() => window.__rr.table());
-const report = await page.evaluate(() => window.__rr.report({ top: 14 }));
-
-delete totals.end;
-delete totals.default;
-console.log([
-    '# redundant/renders redundantMs/ms',
-    JSON.stringify(totals, null, 2),
-    '',
-    '# every component, by render count',
-    table,
-    '',
-    '# redundant renders, by cut root',
-    report
-].join('\n'));
+await printReport(page);
 
 await Promise.all([owner, ...Object.values(sessions)].map((s) => s.close().catch(() => {})));
 process.exit(0);

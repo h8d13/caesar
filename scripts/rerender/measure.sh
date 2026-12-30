@@ -5,6 +5,8 @@
 #
 #   scripts/rerender/measure.sh                the scenarios (scenarios.mjs):
 #                                              per scenario, what hook.js saw
+#   scripts/rerender/measure.sh mobile         the same on a phone: drawers,
+#                                              tapped messages, voice cards
 #   scripts/rerender/measure.sh bench-switch   time of a channel switch (50
 #                                              message groups, two authors)
 #   scripts/rerender/measure.sh bench-users    cost of one presence event
