@@ -17,11 +17,18 @@ import { CardControls } from './card-controls';
 import { CardGradient } from './card-gradient';
 import { CardTailControls } from './card-tail-controls';
 import { useMediaRefs } from './hooks/use-media-refs';
+import {
+    PinnedCardType,
+    type TPinnedCard
+} from './hooks/use-pin-card-controller';
 import { VolumeButton } from './volume-button';
 
 type TVoiceUserCardProps = {
     userId: number;
-    onPin: () => void;
+    cardId: string;
+    // takes the card, so every card shares one stable callback: an inline
+    // one per card re-rendered them all whenever anyone's state changed
+    onPin: (card: TPinnedCard) => void;
     onUnpin: () => void;
     showPinControls?: boolean;
     voiceUser: TVoiceUser;
@@ -32,6 +39,7 @@ type TVoiceUserCardProps = {
 const VoiceUserCard = memo(
     ({
         userId,
+        cardId,
         onPin,
         onUnpin,
         className,
@@ -54,9 +62,9 @@ const VoiceUserCard = memo(
             if (isPinned) {
                 onUnpin?.();
             } else {
-                onPin?.();
+                onPin({ id: cardId, type: PinnedCardType.USER, userId });
             }
-        }, [isPinned, onPin, onUnpin]);
+        }, [isPinned, onPin, onUnpin, cardId, userId]);
 
         const containerRef = useRef<HTMLDivElement>(null);
         const isActivelySpeaking = !voiceUser.state.micMuted && isSpeaking;

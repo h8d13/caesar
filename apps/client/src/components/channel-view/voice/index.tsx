@@ -3,10 +3,7 @@ import { useVoiceUsersByChannelId } from '@/features/server/hooks';
 import { useOwnUserId } from '@/features/server/users/hooks';
 import { useHideNonVideoParticipants } from '@/features/server/voice/hooks';
 import { memo, useMemo } from 'react';
-import {
-    PinnedCardType,
-    usePinCardController
-} from './hooks/use-pin-card-controller';
+import { usePinCardController } from './hooks/use-pin-card-controller';
 import { ScreenShareCard } from './screen-share-card';
 import { VoiceGrid } from './voice-grid';
 import { VoiceUserCard } from './voice-user-card';
@@ -57,14 +54,9 @@ const VoiceChannel = memo(({ channelId }: TChannelProps) => {
                     <VoiceUserCard
                         key={userCardId}
                         userId={voiceUser.id}
+                        cardId={userCardId}
                         isPinned={isPinned(userCardId)}
-                        onPin={() =>
-                            pinCard({
-                                id: userCardId,
-                                type: PinnedCardType.USER,
-                                userId: voiceUser.id
-                            })
-                        }
+                        onPin={pinCard}
                         onUnpin={unpinCard}
                         voiceUser={voiceUser}
                     />
@@ -79,14 +71,9 @@ const VoiceChannel = memo(({ channelId }: TChannelProps) => {
                     <ScreenShareCard
                         key={screenShareCardId}
                         userId={voiceUser.id}
+                        cardId={screenShareCardId}
                         isPinned={isPinned(screenShareCardId)}
-                        onPin={() =>
-                            pinCard({
-                                id: screenShareCardId,
-                                type: PinnedCardType.SCREEN_SHARE,
-                                userId: voiceUser.id
-                            })
-                        }
+                        onPin={pinCard}
                         onUnpin={unpinCard}
                         showPinControls
                     />

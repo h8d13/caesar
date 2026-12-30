@@ -12,6 +12,10 @@ import { CardControls } from './card-controls';
 import { CardGradient } from './card-gradient';
 import { CardTailControls } from './card-tail-controls';
 import { useMediaRefs } from './hooks/use-media-refs';
+import {
+    PinnedCardType,
+    type TPinnedCard
+} from './hooks/use-pin-card-controller';
 import { useScreenShareZoom } from './hooks/use-screen-share-zoom';
 import { useVideoStats } from './hooks/use-video-stats';
 import { VolumeButton } from './volume-button';
@@ -63,8 +67,11 @@ const ScreenShareControls = memo(
 
 type TScreenShareCardProps = {
     userId: number;
+    cardId: string;
     isPinned?: boolean;
-    onPin: () => void;
+    // takes the card, so every card shares one stable callback: an inline
+    // one per card re-rendered them all whenever anyone's state changed
+    onPin: (card: TPinnedCard) => void;
     onUnpin: () => void;
     className?: string;
     showPinControls?: boolean;
@@ -73,6 +80,7 @@ type TScreenShareCardProps = {
 const ScreenShareCard = memo(
     ({
         userId,
+        cardId,
         isPinned = false,
         onPin,
         onUnpin,
@@ -134,9 +142,13 @@ const ScreenShareCard = memo(
                 onUnpin?.();
                 resetZoom();
             } else {
-                onPin?.();
+                onPin({
+                    id: cardId,
+                    type: PinnedCardType.SCREEN_SHARE,
+                    userId
+                });
             }
-        }, [isPinned, onPin, onUnpin, resetZoom]);
+        }, [isPinned, onPin, onUnpin, cardId, userId, resetZoom]);
 
         if (!user || !hasScreenShareStream) return null;
 
