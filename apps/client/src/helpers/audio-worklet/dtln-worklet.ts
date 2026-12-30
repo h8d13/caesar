@@ -125,7 +125,14 @@ const createDTLNWorkletNode = async (
 ): Promise<AudioWorkletNode> => {
     await ensureDTLNWorkletLoaded(audioContext);
 
-    const node = new AudioWorkletNode(audioContext, DTLN_WORKLET_NAME);
+    // The processor only handles the first channel, and Chromium feeds the
+    // graph two even when capture asked for mono. Downmix here: otherwise the
+    // right channel is silent and the mono Opus encode loses 6dB.
+    const node = new AudioWorkletNode(audioContext, DTLN_WORKLET_NAME, {
+        channelCount: 1,
+        channelCountMode: 'explicit',
+        outputChannelCount: [1]
+    });
 
     await waitForDTLNReady(node);
 
