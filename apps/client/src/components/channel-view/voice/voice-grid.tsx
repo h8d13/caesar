@@ -75,7 +75,7 @@ const VoiceGrid = memo(
                     {regularCards.length > 0 && (
                         <div className="flex-shrink-0 border-t border-border bg-card/50">
                             {/* Use CSS child selector so null-rendering cards leave no placeholder */}
-                            <div className="flex justify-center gap-2 p-2 overflow-x-auto [&>*]:flex-shrink-0 [&>*]:w-40 [&>*]:h-24">
+                            <div className="flex justify-center-safe gap-2 p-2 overflow-x-auto [&>*]:flex-shrink-0 [&>*]:w-40 [&>*]:h-24">
                                 {regularCards}
                             </div>
                         </div>
